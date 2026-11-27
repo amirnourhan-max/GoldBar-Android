@@ -5,21 +5,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val ZarColors = darkColorScheme(
-    primary = Color(0xFFD8B85C),
-    onPrimary = Color(0xFF16130A),
-    background = Color(0xFF0B0D10),
-    onBackground = Color(0xFFF4F1E8),
-    surface = Color(0xFF12161C),
-    onSurface = Color(0xFFF4F1E8),
-    surfaceVariant = Color(0xFF1A2028),
-    onSurfaceVariant = Color(0xFFA5ABB4)
+private val ZarColors=darkColorScheme(
+    primary=Color(0xFFE3BB57),onPrimary=Color(0xFF171209),
+    background=Color(0xFF070A0E),onBackground=Color(0xFFF6F2E8),
+    surface=Color(0xFF10151B),onSurface=Color(0xFFF6F2E8),
+    surfaceVariant=Color(0xFF171D24),onSurfaceVariant=Color(0xFF929BA8),
+    error=Color(0xFFFF6B73)
 )
-
 @Composable
-fun ZarPulseTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = ZarColors,
-        content = content
-    )
-}
+fun ZarPulseTheme(content:@Composable()->Unit){MaterialTheme(colorScheme=ZarColors,content=content)}

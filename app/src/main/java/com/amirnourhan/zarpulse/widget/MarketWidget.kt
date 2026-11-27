@@ -7,195 +7,113 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.LocalSize
+import androidx.glance.*
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
-import androidx.glance.layout.padding
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
+import androidx.glance.layout.*
+import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
-import com.amirnourhan.zarpulse.data.Assets
-import com.amirnourhan.zarpulse.data.MarketRepository
-import com.amirnourhan.zarpulse.data.MarketSnapshot
-import com.amirnourhan.zarpulse.data.MarketStore
-import com.amirnourhan.zarpulse.data.MarketWorker
-import com.amirnourhan.zarpulse.data.SourceStore
-import com.amirnourhan.zarpulse.data.quoteFor
+import com.amirnourhan.zarpulse.data.*
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 
-class MarketWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(180.dp, 105.dp),
-            DpSize(320.dp, 145.dp),
-            DpSize(320.dp, 205.dp)
-        )
-    )
+class MarketWidget:GlanceAppWidget(){
+    override val sizeMode:SizeMode=SizeMode.Responsive(setOf(
+        DpSize(180.dp,105.dp),DpSize(320.dp,145.dp),DpSize(320.dp,205.dp)
+    ))
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = MarketStore(context).load()
-        val settings = SourceStore(context)
-        provideContent { WidgetContent(snapshot, settings.widgetAssets, settings.aggregationMethod) }
+    override suspend fun provideGlance(context:Context,id:GlanceId){
+        val snapshot=MarketStore(context).load()
+        val s=SourceStore(context)
+        provideContent{ WidgetContent(snapshot,s) }
     }
 
     @Composable
-    private fun WidgetContent(snapshot: MarketSnapshot, selected: List<String>, aggregationMethod: String) {
-        val size = LocalSize.current
-        val rows = when {
-            size.height >= 185.dp -> 4
-            size.height >= 135.dp -> 3
-            else -> 2
+    private fun WidgetContent(snapshot:MarketSnapshot,s:SourceStore){
+        val size=LocalSize.current
+        val rows=when{size.height>=185.dp->4;size.height>=135.dp->3;else->2}
+        val dark=s.widgetTheme!="LIGHT"
+        val bg=when(s.widgetTheme){
+            "LIGHT"->Color(0xFFF4F1E8)
+            "DARK"->Color(0xFF141920)
+            else->Color(0xFF05070A)
+        }.copy(alpha=s.widgetOpacity/100f)
+        val primary=if(dark)Color(0xFFF5F2E9) else Color(0xFF17191D)
+        val muted=if(dark)Color(0xFF929BA8) else Color(0xFF626A74)
+        val accent=when(s.widgetAccent){
+            "GREEN"->Color(0xFF35D98A);"BLUE"->Color(0xFF4A8FFF);"CYAN"->Color(0xFF39CFE5)
+            "PURPLE"->Color(0xFFA56CFF);"RED"->Color(0xFFFF6B73);else->Color(0xFFE3BB57)
         }
-        val bg = ColorProvider(Color(0xFF0D1117))
-        val gold = ColorProvider(Color(0xFFE0BD55))
-        val primary = ColorProvider(Color(0xFFF5F7FA))
-        val muted = ColorProvider(Color(0xFF8D96A5))
-        val green = ColorProvider(Color(0xFF4DE39A))
-        val red = ColorProvider(Color(0xFFFF7E86))
-        val cyan = ColorProvider(Color(0xFF35D6F4))
-        val fresh = snapshot.updatedAt > 0 && System.currentTimeMillis() - snapshot.updatedAt < 30L * 60L * 1000L
+        val hasSource=s.hasAnyActiveSource()
 
         Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(bg)
-                .cornerRadius(24.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Vertical.CenterVertically
-            ) {
-                Text(
-                    "ZAR PULSE",
-                    style = TextStyle(color = gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                )
+            GlanceModifier.fillMaxSize().background(ColorProvider(bg)).cornerRadius(s.widgetRadius.dp)
+                .padding(horizontal=16.dp,vertical=12.dp)
+        ){
+            Row(GlanceModifier.fillMaxWidth(),verticalAlignment=Alignment.Vertical.CenterVertically){
+                Text("ZAR PULSE",style=TextStyle(color=ColorProvider(accent),fontWeight=FontWeight.Bold,fontSize=(s.widgetFontSize+1).sp))
                 Spacer(GlanceModifier.defaultWeight())
-                Text(
-                    if (fresh) "● LIVE" else "● CACHE",
-                    style = TextStyle(
-                        color = if (fresh) green else muted,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
-                    )
-                )
-                Text(
-                    "  ↻",
-                    modifier = GlanceModifier
-                        .padding(horizontal = 7.dp, vertical = 4.dp)
-                        .clickable(actionRunCallback<RefreshAction>()),
-                    style = TextStyle(color = primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                )
+                Text(if(hasSource)"● LIVE" else "● NO SOURCE",
+                    style=TextStyle(color=ColorProvider(if(hasSource)Color(0xFF35D98A) else muted),fontWeight=FontWeight.Bold,fontSize=9.sp))
+                Text("  ↻",modifier=GlanceModifier.padding(horizontal=6.dp,vertical=3.dp).clickable(actionRunCallback<RefreshAction>()),
+                    style=TextStyle(color=ColorProvider(primary),fontWeight=FontWeight.Bold,fontSize=18.sp))
             }
-            Spacer(GlanceModifier.height(7.dp))
-
-            selected.take(rows).forEach { asset ->
-                val q = snapshot.quoteFor(asset)
-                QuoteRow(Assets.label(asset), q.value, q.direction, primary, muted, green, red)
-            }
-
             Spacer(GlanceModifier.height(6.dp))
-            val footer = if (snapshot.updatedAt > 0) {
-                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.updatedAt))
-                "آپدیت " + time + " • " + methodLabel(aggregationMethod)
-            } else {
-                "در حال دریافت نرخ..."
-            }
-            Text(
-                footer,
-                style = TextStyle(
-                    color = if (snapshot.updatedAt > 0) cyan else muted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
-        }
-    }
 
-    private fun methodLabel(method: String): String = when (method.uppercase()) {
-        "MEDIAN" -> "میانه"
-        "MEAN" -> "میانگین"
-        "WEIGHTED" -> "وزنی"
-        else -> "هوشمند"
+            if(!hasSource){
+                Text("هیچ منبع فعالی تعریف نشده",style=TextStyle(color=ColorProvider(muted),fontSize=13.sp))
+            }else{
+                s.widgetAssets.take(rows).forEach{asset->
+                    val q=snapshot.quoteFor(asset)
+                    QuoteRow(q,s,primary,muted,accent)
+                }
+            }
+
+            if(s.widgetShowTime){
+                Spacer(GlanceModifier.height(5.dp))
+                val footer=if(snapshot.updatedAt>0){
+                    "آپدیت "+SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(Date(snapshot.updatedAt))
+                }else "بدون داده"
+                Text(footer,style=TextStyle(color=ColorProvider(muted),fontSize=9.sp))
+            }
+        }
     }
 
     @Composable
-    private fun QuoteRow(
-        label: String,
-        value: Long?,
-        direction: Int,
-        primary: ColorProvider,
-        muted: ColorProvider,
-        green: ColorProvider,
-        red: ColorProvider
-    ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp),
-            verticalAlignment = Alignment.Vertical.CenterVertically
-        ) {
-            Text(label, style = TextStyle(color = muted, fontSize = 13.sp, fontWeight = FontWeight.Medium))
-            Spacer(GlanceModifier.defaultWeight())
-            if (direction != 0) {
-                Text(
-                    if (direction > 0) "▲ " else "▼ ",
-                    style = TextStyle(
-                        color = if (direction > 0) green else red,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
+    private fun QuoteRow(q:Quote,s:SourceStore,primary:Color,muted:Color,accent:Color){
+        Row(GlanceModifier.fillMaxWidth().padding(vertical=3.dp),verticalAlignment=Alignment.Vertical.CenterVertically){
+            Column{
+                Text(q.label,style=TextStyle(color=ColorProvider(muted),fontSize=(s.widgetFontSize-3).coerceAtLeast(9).sp))
+                if(s.widgetShowSource&&q.source.isNotBlank())
+                    Text(q.source,style=TextStyle(color=ColorProvider(muted),fontSize=8.sp))
             }
-            val number = value?.let { NumberFormat.getNumberInstance(Locale.US).format(it) } ?: "—"
-            Text(
-                number,
-                style = TextStyle(
-                    color = if (value != null) primary else muted,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (value != null) 16.sp else 12.sp
-                )
-            )
+            Spacer(GlanceModifier.defaultWeight())
+            if(s.widgetShowTrend&&q.direction!=0){
+                Text(if(q.direction>0)"▲ " else "▼ ",style=TextStyle(
+                    color=ColorProvider(if(q.direction>0)Color(0xFF35D98A) else Color(0xFFFF6B73)),
+                    fontSize=(s.widgetFontSize-2).sp,fontWeight=FontWeight.Bold
+                ))
+            }
+            Text(q.value?.let{NumberFormat.getNumberInstance(Locale.US).format(it)}?:"—",
+                style=TextStyle(color=ColorProvider(if(q.value!=null)primary else muted),fontWeight=FontWeight.Bold,fontSize=s.widgetFontSize.sp))
         }
     }
 }
 
-class MarketWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = MarketWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        MarketWorker.schedule(context)
-        MarketWorker.refreshNow(context)
-    }
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        MarketWorker.refreshNow(context)
+class MarketWidgetReceiver:GlanceAppWidgetReceiver(){
+    override val glanceAppWidget:GlanceAppWidget=MarketWidget()
+    override fun onEnabled(context:Context){super.onEnabled(context);MarketWorker.refreshNow(context)}
+    override fun onUpdate(context:Context,appWidgetManager:AppWidgetManager,appWidgetIds:IntArray){
+        super.onUpdate(context,appWidgetManager,appWidgetIds);MarketWorker.refreshNow(context)
     }
 }
 
-class RefreshAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+class RefreshAction:ActionCallback{
+    override suspend fun onAction(context:Context,glanceId:GlanceId,parameters:ActionParameters){
         MarketRepository(context).refresh()
     }
 }
