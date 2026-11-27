@@ -24,7 +24,7 @@ class MarketRepository(private val context: Context) {
             samples.getOrPut(asset) { mutableListOf() }.add(SourceSample(value, name, weight))
         }
 
-        runCatching { TelegramPublicSource().fetch() }
+        runCatching { if (!sourceStore.justEnabled) error("JUST disabled") else TelegramPublicSource().fetch(sourceStore.justUrl) }
             .onSuccess { t ->
                 telegramOk = t.hasAnyQuote()
                 add(Assets.ABSHODEH, t.abshodeh, "JUST")
@@ -35,8 +35,8 @@ class MarketRepository(private val context: Context) {
             }
 
         val apiKey = store.talaApiKey
-        if (apiKey.isNotBlank()) {
-            runCatching { TalaApiSource().fetch(apiKey) }
+        if (sourceStore.talaEnabled && apiKey.isNotBlank()) {
+            runCatching { TalaApiSource().fetch(apiKey, sourceStore.talaUrl) }
                 .onSuccess { t ->
                     talaOk = listOf(t.gold18, t.usd, t.eur).any { it?.value != null }
                     add(Assets.GOLD18, t.gold18, "Tala.ir")

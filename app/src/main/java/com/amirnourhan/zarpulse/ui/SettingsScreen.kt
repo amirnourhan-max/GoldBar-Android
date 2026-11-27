@@ -65,6 +65,10 @@ fun SettingsScreen(onChanged: () -> Unit, padding: PaddingValues) {
     var refresh by remember { mutableStateOf(sourceStore.refreshMinutes) }
     var talaKey by remember { mutableStateOf(marketStore.talaApiKey) }
     var widgetAssets by remember { mutableStateOf(sourceStore.widgetAssets) }
+    var justEnabled by remember { mutableStateOf(sourceStore.justEnabled) }
+    var justUrl by remember { mutableStateOf(sourceStore.justUrl) }
+    var talaEnabled by remember { mutableStateOf(sourceStore.talaEnabled) }
+    var talaUrl by remember { mutableStateOf(sourceStore.talaUrl) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),

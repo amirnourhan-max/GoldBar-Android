@@ -11,9 +11,9 @@ class TalaApiSource {
         val eur: Quote? = null
     )
 
-    fun fetch(apiKey: String): Result {
+    fun fetch(apiKey: String, endpoint: String = "https://api.tala.ir/v1/rates/gold18,usd,eur"): Result {
         require(apiKey.isNotBlank()) { "Tala API key is empty" }
-        val connection = (URL("https://api.tala.ir/v1/rates/gold18,usd,eur").openConnection() as HttpURLConnection).apply {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000

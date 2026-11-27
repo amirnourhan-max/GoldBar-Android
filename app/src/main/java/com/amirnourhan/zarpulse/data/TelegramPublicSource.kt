@@ -10,7 +10,7 @@ class TelegramPublicSource {
         "https://telegram.me/s/abshdh"
     )
 
-    fun fetch(): TelegramParser.Parsed {
+    fun fetch(url: String = "https://t.me/s/abshdh"): TelegramParser.Parsed {
         var lastError: Throwable? = null
         endpoints.forEach { endpoint ->
             runCatching { fetchFrom(endpoint) }
