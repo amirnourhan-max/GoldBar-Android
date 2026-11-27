@@ -15,7 +15,7 @@ object RefreshController {
         }
         if (s.refreshSeconds < 900L) {
             WorkManager.getInstance(context).cancelUniqueWork("zar_pulse_market_refresh")
-            ContextCompat.startForegroundService(context, Intent(context, LiveRefreshService::class.java))
+            runCatching { ContextCompat.startForegroundService(context, Intent(context, LiveRefreshService::class.java)) }
         } else {
             MarketWorker.schedule(context)
         }

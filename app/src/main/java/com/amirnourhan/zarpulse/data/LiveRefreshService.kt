@@ -44,6 +44,11 @@ class LiveRefreshService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        loop?.cancel()
+        stopSelf()
+    }
+
     override fun onDestroy() { loop?.cancel(); scope.cancel(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
