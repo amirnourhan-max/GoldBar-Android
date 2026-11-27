@@ -145,7 +145,7 @@ private fun PriceLineChart(points: List<PricePoint>) {
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         drawPath(path, color = color, style = Stroke(width = 4f))
-        drawCircle(color = color, radius = 5f, center = Offset(size.width, size.height - ((points.last().value - minValue) / span) * size.height))
+        drawCircle(color = color, radius = 5f, center = Offset(size.width, size.height - ((points.last().value.toFloat() - minValue) / span) * size.height))
     }
 }
 
