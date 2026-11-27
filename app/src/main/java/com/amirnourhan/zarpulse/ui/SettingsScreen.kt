@@ -37,6 +37,10 @@ fun SettingsScreen(onChanged:()->Unit,padding:PaddingValues){
     var tab by remember{ mutableStateOf("SOURCES") }
     var sources by remember{ mutableStateOf(sourceStore.loadSources()) }
     var editing by remember{ mutableStateOf<SourceConfig?>(null) }
+    var justEnabled by remember { mutableStateOf(sourceStore.justEnabled) }
+    var justUrl by remember { mutableStateOf(sourceStore.justUrl) }
+    var talaEnabled by remember { mutableStateOf(sourceStore.talaEnabled) }
+    var talaUrl by remember { mutableStateOf(sourceStore.talaUrl) }
 
     LazyColumn(
         Modifier.fillMaxSize().background(Bg).padding(padding).padding(horizontal=14.dp),
@@ -54,14 +58,23 @@ fun SettingsScreen(onChanged:()->Unit,padding:PaddingValues){
             item{
                 GoldCard{
                     SectionTitle("منابع داخلی","◆")
-                    SourceToggleRow("JUST / Telegram",sourceStore.justEnabled){sourceStore.justEnabled=it; MarketStore(context).clear(); onChanged()}
-                    OutlinedTextField(sourceStore.justUrl,{sourceStore.justUrl=it},label={Text("لینک JUST")},modifier=Modifier.fillMaxWidth())
+                    SourceToggleRow("JUST / Telegram",justEnabled){justEnabled=it}
+                    OutlinedTextField(justUrl,{justUrl=it},label={Text("لینک JUST")},modifier=Modifier.fillMaxWidth())
                     HorizontalDivider(color=GoldSoft.copy(alpha=.25f))
-                    SourceToggleRow("Tala.ir API",sourceStore.talaEnabled){sourceStore.talaEnabled=it; MarketStore(context).clear(); onChanged()}
-                    OutlinedTextField(sourceStore.talaUrl,{sourceStore.talaUrl=it},label={Text("Endpoint Tala")},modifier=Modifier.fillMaxWidth())
+                    SourceToggleRow("Tala.ir API",talaEnabled){talaEnabled=it}
+                    OutlinedTextField(talaUrl,{talaUrl=it},label={Text("Endpoint Tala")},modifier=Modifier.fillMaxWidth())
                     var key by remember{ mutableStateOf(marketStore.talaApiKey) }
                     OutlinedTextField(key,{key=it},label={Text("x-api-key")},modifier=Modifier.fillMaxWidth(),visualTransformation=PasswordVisualTransformation())
-                    Button(onClick={marketStore.talaApiKey=key; MarketWorker.refreshNow(context); onChanged()},modifier=Modifier.fillMaxWidth()){Text("ذخیره و تست")}
+                    Button(onClick={
+                        sourceStore.justEnabled=justEnabled
+                        sourceStore.justUrl=justUrl
+                        sourceStore.talaEnabled=talaEnabled
+                        sourceStore.talaUrl=talaUrl
+                        marketStore.talaApiKey=key
+                        MarketStore(context).clear()
+                        MarketWorker.refreshNow(context)
+                        onChanged()
+                    },modifier=Modifier.fillMaxWidth()){Text("ذخیره منابع و تست")}
                 }
             }
 
