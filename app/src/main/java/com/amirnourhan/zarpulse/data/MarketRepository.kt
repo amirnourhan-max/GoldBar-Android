@@ -1,6 +1,7 @@
 package com.amirnourhan.zarpulse.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.glance.appwidget.updateAll
 import com.amirnourhan.zarpulse.widget.MarketWidget
 import kotlinx.coroutines.Dispatchers
@@ -8,21 +9,29 @@ import kotlinx.coroutines.withContext
 
 class MarketRepository(private val context: Context) {
     private val store = MarketStore(context)
+    private val sourceStore = SourceStore(context)
+    private val history = PriceHistoryDb(context)
 
     suspend fun refresh(): MarketSnapshot = withContext(Dispatchers.IO) {
-        var snapshot = store.load()
+        val previous = store.load()
+        var snapshot = previous
         var telegramOk = false
         var talaOk = false
+        val samples = Assets.all.associateWith { mutableListOf<SourceSample>() }.toMutableMap()
+
+        fun add(asset: String, quote: Quote?, name: String, weight: Double = 1.0) {
+            val value = quote?.value ?: return
+            samples.getOrPut(asset) { mutableListOf() }.add(SourceSample(value, name, weight))
+        }
 
         runCatching { TelegramPublicSource().fetch() }
             .onSuccess { t ->
                 telegramOk = t.hasAnyQuote()
-                snapshot = snapshot.copy(
-                    abshodeh = t.abshodeh ?: snapshot.abshodeh,
-                    gramTelegram = t.gram ?: snapshot.gramTelegram,
-                    coinCash = t.coinCash ?: snapshot.coinCash,
-                    coinHavaleh = t.coinHavaleh ?: snapshot.coinHavaleh
-                )
+                add(Assets.ABSHODEH, t.abshodeh, "JUST")
+                add(Assets.GRAM, t.gram, "JUST")
+                add(Assets.GOLD18, t.gram?.copy(label = "طلای ۱۸"), "JUST")
+                add(Assets.COIN_CASH, t.coinCash, "JUST")
+                add(Assets.COIN_HAVALEH, t.coinHavaleh, "JUST")
             }
 
         val apiKey = store.talaApiKey
@@ -30,28 +39,76 @@ class MarketRepository(private val context: Context) {
             runCatching { TalaApiSource().fetch(apiKey) }
                 .onSuccess { t ->
                     talaOk = listOf(t.gold18, t.usd, t.eur).any { it?.value != null }
-                    snapshot = snapshot.copy(
-                        gold18 = t.gold18 ?: snapshot.gold18,
-                        usd = t.usd ?: snapshot.usd,
-                        eur = t.eur ?: snapshot.eur
+                    add(Assets.GOLD18, t.gold18, "Tala.ir")
+                    add(Assets.USD, t.usd, "Tala.ir")
+                    add(Assets.EUR, t.eur, "Tala.ir")
+                }
+        }
+
+        val fetcher = GenericSourceFetcher()
+        sourceStore.loadSources().filter { it.enabled }.forEach { source ->
+            val started = SystemClock.elapsedRealtime()
+            runCatching { fetcher.fetch(source) }
+                .onSuccess { value ->
+                    val latency = SystemClock.elapsedRealtime() - started
+                    sourceStore.saveHealth(
+                        source.id,
+                        SourceHealth(true, value, latency, System.currentTimeMillis(), "")
+                    )
+                    if (source.includeInAverage) {
+                        samples.getOrPut(source.asset) { mutableListOf() }
+                            .add(SourceSample(value, source.name, source.weight))
+                    }
+                }
+                .onFailure { error ->
+                    sourceStore.saveHealth(
+                        source.id,
+                        SourceHealth(
+                            ok = false,
+                            lastValue = sourceStore.health(source.id).lastValue,
+                            latencyMs = SystemClock.elapsedRealtime() - started,
+                            checkedAt = System.currentTimeMillis(),
+                            error = error.message ?: "خطای نامشخص"
+                        )
                     )
                 }
         }
 
-        if (snapshot.gold18.value == null && snapshot.gramTelegram.value != null) {
-            snapshot = snapshot.copy(
-                gold18 = snapshot.gramTelegram.copy(label = "طلای ۱۸ عیار", source = "JUST")
+        val method = sourceStore.aggregationMethod
+        val outlier = sourceStore.outlierPercent
+        var anyFresh = false
+
+        Assets.all.forEach { asset ->
+            val result = PriceAggregator.aggregate(samples[asset].orEmpty(), method, outlier) ?: return@forEach
+            val old = previous.quoteFor(asset)
+            val direction = when {
+                old.value == null -> 0
+                result.value > old.value -> 1
+                result.value < old.value -> -1
+                else -> 0
+            }
+            val quote = Quote(
+                label = Assets.label(asset),
+                value = result.value,
+                unit = if (asset == Assets.OUNCE) "USD" else "تومان",
+                direction = direction,
+                source = result.sourceLabel
             )
+            snapshot = snapshot.withQuote(asset, quote)
+            anyFresh = true
         }
 
-        val anyFreshData = telegramOk || talaOk
         snapshot = snapshot.copy(
-            updatedAt = if (anyFreshData) System.currentTimeMillis() else snapshot.updatedAt,
+            updatedAt = if (anyFresh) System.currentTimeMillis() else previous.updatedAt,
             telegramOk = telegramOk,
             talaOk = talaOk
         )
 
         store.save(snapshot)
+        if (anyFresh) {
+            history.recordSnapshot(snapshot)
+            NotificationHelper.evaluate(context, snapshot)
+        }
         MarketWidget().updateAll(context)
         snapshot
     }

@@ -30,7 +30,8 @@ class MarketWorker(
             .build()
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<MarketWorker>(15, TimeUnit.MINUTES)
+            val minutes = SourceStore(context).refreshMinutes.coerceAtLeast(15L)
+            val request = PeriodicWorkRequestBuilder<MarketWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(networkConstraint())
                 .build()
 
