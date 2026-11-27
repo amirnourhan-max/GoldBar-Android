@@ -8,6 +8,23 @@ import java.util.UUID
 class SourceStore(context: Context) {
     private val prefs = context.getSharedPreferences("source_settings", Context.MODE_PRIVATE)
 
+    var justEnabled: Boolean
+        get() = prefs.getBoolean("just_enabled", true)
+        set(value) { prefs.edit().putBoolean("just_enabled", value).apply() }
+
+    var justUrl: String
+        get() = prefs.getString("just_url", "https://t.me/s/abshdh") ?: "https://t.me/s/abshdh"
+        set(value) { prefs.edit().putString("just_url", value.trim()).apply() }
+
+    var talaEnabled: Boolean
+        get() = prefs.getBoolean("tala_enabled", true)
+        set(value) { prefs.edit().putBoolean("tala_enabled", value).apply() }
+
+    var talaUrl: String
+        get() = prefs.getString("tala_url", "https://api.tala.ir/v1/rates/gold18,usd,eur")
+            ?: "https://api.tala.ir/v1/rates/gold18,usd,eur"
+        set(value) { prefs.edit().putString("tala_url", value.trim()).apply() }
+
     var aggregationMethod: String
         get() = prefs.getString("aggregation_method", "SMART") ?: "SMART"
         set(value) { prefs.edit().putString("aggregation_method", value).apply() }
