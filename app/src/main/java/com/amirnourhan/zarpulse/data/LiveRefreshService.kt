@@ -35,13 +35,13 @@ class LiveRefreshService : Service() {
         loop = scope.launch {
             while (isActive) {
                 val settings = SourceStore(this@LiveRefreshService)
-                if (settings.refreshMode == "MANUAL") break
+                if (!settings.hasAnyActiveSource() || settings.refreshMode == "MANUAL") break
                 runCatching { MarketRepository(this@LiveRefreshService).refresh() }
                 delay(settings.refreshSeconds * 1000L)
             }
             stopSelf()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() { loop?.cancel(); scope.cancel(); super.onDestroy() }

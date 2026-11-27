@@ -106,9 +106,15 @@ class MarketWidget:GlanceAppWidget(){
 
 class MarketWidgetReceiver:GlanceAppWidgetReceiver(){
     override val glanceAppWidget:GlanceAppWidget=MarketWidget()
-    override fun onEnabled(context:Context){super.onEnabled(context);MarketWorker.refreshNow(context)}
+    override fun onEnabled(context:Context){
+        super.onEnabled(context)
+        val s=SourceStore(context)
+        if(s.refreshMode!="MANUAL" && s.hasAnyActiveSource()) MarketWorker.refreshNow(context)
+    }
     override fun onUpdate(context:Context,appWidgetManager:AppWidgetManager,appWidgetIds:IntArray){
-        super.onUpdate(context,appWidgetManager,appWidgetIds);MarketWorker.refreshNow(context)
+        super.onUpdate(context,appWidgetManager,appWidgetIds)
+        val s=SourceStore(context)
+        if(s.refreshMode!="MANUAL" && s.hasAnyActiveSource()) MarketWorker.refreshNow(context)
     }
 }
 

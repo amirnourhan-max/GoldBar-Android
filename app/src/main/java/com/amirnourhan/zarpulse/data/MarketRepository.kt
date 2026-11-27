@@ -66,9 +66,7 @@ class MarketRepository(private val context: Context) {
         }
 
         if (!anyFresh) {
-            store.clear()
-            MarketWidget().updateAll(context)
-            return@withContext MarketSnapshot()
+            return@withContext previous
         }
 
         val now = System.currentTimeMillis()
