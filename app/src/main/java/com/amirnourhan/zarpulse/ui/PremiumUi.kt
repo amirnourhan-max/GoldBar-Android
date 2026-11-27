@@ -207,3 +207,18 @@ fun PremiumOutlinedField(
         )
     )
 }
+
+
+@Composable
+fun SectionTitle(title: String, iconText: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(28.dp).clip(RoundedCornerShape(10.dp)).background(Gold.copy(alpha=.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(iconText, color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    }
+}
