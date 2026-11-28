@@ -22,7 +22,7 @@ class DeviceAcceptanceTest {
  @get:Rule val compose=createAndroidComposeRule<MainActivity>()
  private val context get()=compose.activity.applicationContext
  private val device get()=UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
- private fun screenshot(name:String) { compose.waitForIdle();val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() };assertTrue(device.takeScreenshot(File(dir,"$name.png"))) }
+ private fun screenshot(name:String) { compose.waitForIdle();device.waitForIdle(2000);Thread.sleep(700);val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() };assertTrue(device.takeScreenshot(File(dir,"$name.png"))) }
  @After fun preserveScreenshots() {
   device.executeShellCommand("mkdir -p /data/local/tmp/zar-qa")
   device.executeShellCommand("cp -R /sdcard/Android/data/${context.packageName}/files/qa/. /data/local/tmp/zar-qa/")
@@ -74,7 +74,7 @@ class DeviceAcceptanceTest {
   mapOf(Assets.ABSHODEH to 82600000L,Assets.GOLD18 to 19068725L,Assets.GRAM to 19068725L,Assets.COIN_CASH to 187200000L,Assets.USD to 105600L,Assets.EUR to 122400L,Assets.USDT to 106100L,Assets.OUNCE to 417075L).forEach { (a,v)->snapshot=snapshot.withQuote(a,Quote(Assets.label(a),v,source="QA fixture",timestamp=now,changePercent=.81,direction=1,sourceIds=setOf("JUST"),decimals=if(a==Assets.OUNCE) 2 else 0)) }
   MarketStore(context).save(snapshot);PriceHistoryDb(context).use { db->repeat(60) { i->db.record(Assets.ABSHODEH,Quote("آبشده",82000000L+i*10000),now-(60-i)*60000) } }
   screenshot("07-market-qa-fixture");compose.onNodeWithContentDescription("نمودار").performClick();screenshot("08-chart-qa-fixture")
-  compose.onNodeWithContentDescription("محاسبه").performClick();compose.onAllNodes(hasSetTextAction())[0].performTextInput("12.5");device.pressBack();screenshot("09-calculator-qa-fixture")
+  compose.onNodeWithContentDescription("محاسبه").performClick();compose.onAllNodes(hasSetTextAction())[0].performTextInput("12.5");compose.runOnUiThread { (compose.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(compose.activity.window.decorView.windowToken,0) };screenshot("09-calculator-qa-fixture")
   compose.onNodeWithContentDescription("هشدارها").performClick();compose.onNodeWithText("هشدار جدید").performClick();screenshot("11-alert-editor")
  }
  @Test fun bootDoesNotStartAndroid15ForegroundService() { val s=SourceStore(context);s.justEnabled=true;s.refreshMode="INTERVAL";s.refreshSeconds=20;BootReceiver().onReceive(context,Intent(Intent.ACTION_BOOT_COMPLETED));assertTrue(s.livePaused);assertTrue(s.refreshError.isNotBlank()) }

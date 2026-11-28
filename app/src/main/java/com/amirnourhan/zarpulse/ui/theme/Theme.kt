@@ -8,9 +8,13 @@ import com.amirnourhan.zarpulse.R
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 
 private val ZarColors = darkColorScheme(
     primary = Color(0xFFE3BB57),
+    secondary = Color(0xFFE3BB57),
+    secondaryContainer = Color(0xFF4B3B20),
+    onSecondaryContainer = Color(0xFFFFE6A3),
     onPrimary = Color(0xFF171209),
     background = Color(0xFF070A0E),
     onBackground = Color(0xFFF6F2E8),

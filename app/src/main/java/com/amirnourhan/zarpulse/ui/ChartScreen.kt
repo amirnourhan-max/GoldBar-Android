@@ -33,20 +33,20 @@ import java.util.*
   item { LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) { items(listOf(Assets.ABSHODEH,Assets.GOLD18,Assets.USD,Assets.COIN_CASH,Assets.USDT,Assets.OUNCE)) { a->FilterChip(asset==a,{asset=a},label={Text(Assets.label(a))},leadingIcon={Icon(assetIcon(a),null,Modifier.size(16.dp))}) } } }
   item { LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { items(ranges.keys.toList()+"Custom") { v->FilterChip(range==v,{range=v},label={Text(if(v=="Custom") "دلخواه" else v)}) } } }
   if(range=="Custom") item { PremiumCard { LtrField(from,{from=it},"From · yyyy-MM-dd HH:mm");LtrField(to,{to=it},"To · yyyy-MM-dd HH:mm") } }
-  if(error.isNotBlank()) item { Text(error,color=Red,fontSize=11.sp) }
+  if(error.isNotBlank()) item { Text(error,color=Red,fontSize=11.sp,lineHeight=15.sp) }
   item { GoldCard {
-   Row(verticalAlignment=Alignment.CenterVertically) { Icon(assetIcon(asset),null,tint=Gold);Spacer(Modifier.width(8.dp));Text(Assets.label(asset),fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));ChangeBadge(quote) };Text("منبع: ${quote.source.ifBlank { "—" }}",color=Muted,fontSize=11.sp)
-   if(points.size>=2) { PriceChart(points);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(timeLabel(points.first().time),color=Muted,fontSize=10.sp);Text(timeLabel(points.last().time),color=Muted,fontSize=10.sp) } }
-   else Row(Modifier.fillMaxWidth().padding(vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { Icon(Icons.Rounded.ShowChart,null,tint=Gold,modifier=Modifier.size(36.dp));Column { Text("در انتظار تاریخچه قیمت",fontWeight=FontWeight.Bold,fontSize=14.sp);Text("پس از دریافت حداقل دو قیمت معتبر، نمودار ساخته می‌شود.",color=Muted,fontSize=11.sp) } }
+   Row(verticalAlignment=Alignment.CenterVertically) { Icon(assetIcon(asset),null,tint=Gold);Spacer(Modifier.width(8.dp));Text(Assets.label(asset),fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));ChangeBadge(quote) };Text("منبع: ${quote.source.ifBlank { "—" }}",color=Muted,fontSize=11.sp,lineHeight=15.sp)
+   if(points.size>=2) { PriceChart(points);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(timeLabel(points.first().time),color=Muted,fontSize=10.sp,lineHeight=14.sp);Text(timeLabel(points.last().time),color=Muted,fontSize=10.sp,lineHeight=14.sp) } }
+   else Row(Modifier.fillMaxWidth().padding(vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { Icon(Icons.Rounded.ShowChart,null,tint=Gold,modifier=Modifier.size(36.dp));Column { Text("در انتظار تاریخچه قیمت",fontWeight=FontWeight.Bold,fontSize=14.sp,lineHeight=19.sp);Text("پس از دریافت حداقل دو قیمت معتبر، نمودار ساخته می‌شود.",color=Muted,fontSize=11.sp,lineHeight=15.sp) } }
   } }
-  item { PremiumCard { SectionTitle("خلاصه بازه",Icons.Rounded.BarChart);Text(priceFmt(quote.value,quote.decimals),fontSize=29.sp,fontWeight=FontWeight.Bold);Text(if(asset==Assets.OUNCE) "دلار / اونس" else "تومان",color=Muted,fontSize=11.sp);HorizontalDivider(color=Stroke)
+  item { PremiumCard { SectionTitle("خلاصه بازه",Icons.Rounded.BarChart);Text(priceFmt(quote.value,quote.decimals),fontSize=29.sp,lineHeight=39.sp,fontWeight=FontWeight.Bold);Text(if(asset==Assets.OUNCE) "دلار / اونس" else "تومان",color=Muted,fontSize=11.sp,lineHeight=15.sp);HorizontalDivider(color=Stroke)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-    Column { Text("بیشینه",color=Muted,fontSize=11.sp);Text(priceFmt(points.maxOfOrNull { it.value },decimals),color=Green,fontSize=13.sp) }
-    Column { Text("کمینه",color=Muted,fontSize=11.sp);Text(priceFmt(points.minOfOrNull { it.value },decimals),color=Red,fontSize=13.sp) }
-    Column { Text("تغییر بازه",color=Muted,fontSize=11.sp);val diff=if(points.size>=2) (points.last().value-points.first().value)*100.0/points.first().value else null;Text(diff?.let { String.format(Locale("fa"),"%+.2f%%",it) } ?: "—",color=if((diff ?: 0.0)<0) Red else Green,fontSize=13.sp) }
+    Column { Text("بیشینه",color=Muted,fontSize=11.sp,lineHeight=15.sp);Text(priceFmt(points.maxOfOrNull { it.value },decimals),color=Green,fontSize=13.sp,lineHeight=18.sp) }
+    Column { Text("کمینه",color=Muted,fontSize=11.sp,lineHeight=15.sp);Text(priceFmt(points.minOfOrNull { it.value },decimals),color=Red,fontSize=13.sp,lineHeight=18.sp) }
+    Column { Text("تغییر بازه",color=Muted,fontSize=11.sp,lineHeight=15.sp);val diff=if(points.size>=2) (points.last().value-points.first().value)*100.0/points.first().value else null;Text(diff?.let { String.format(Locale("fa"),"%+.2f%%",it) } ?: "—",color=if((diff ?: 0.0)<0) Red else Green,fontSize=13.sp,lineHeight=18.sp) }
    }
   } }
-  if(comparison.isNotEmpty()) item { PremiumCard { SectionTitle("مقایسه منابع",Icons.Rounded.CompareArrows);val sources=SourceStore(context).loadSources();comparison.forEach { (id,v)->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(sources.find { it.id==id }?.name ?: id,color=Muted,fontSize=12.sp);Text(priceFmt(v,decimals),fontSize=13.sp) } } } }
+  if(comparison.isNotEmpty()) item { PremiumCard { SectionTitle("مقایسه منابع",Icons.Rounded.CompareArrows);val sources=SourceStore(context).loadSources();comparison.forEach { (id,v)->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(sources.find { it.id==id }?.name ?: id,color=Muted,fontSize=12.sp,lineHeight=16.sp);Text(priceFmt(v,decimals),fontSize=13.sp,lineHeight=18.sp) } } } }
   item { Spacer(Modifier.height(8.dp)) }
  }
 }

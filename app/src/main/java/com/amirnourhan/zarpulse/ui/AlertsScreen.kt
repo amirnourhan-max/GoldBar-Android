@@ -19,16 +19,16 @@ import java.util.UUID
  LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   item { ScreenHeader("هشدارها","مدیریت هشدار قیمت، تغییرات و اختلاف منابع") }
   item { GoldCard { SectionTitle("خلاصه هشدارها",Icons.Rounded.NotificationsActive)
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) { listOf("فعال" to rules.count { it.enabled },"اعلان امروز" to rules.count { it.lastTriggeredAt>System.currentTimeMillis()-86400000 },"غیرفعال" to rules.count { !it.enabled }).forEach { (l,c)->Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(fmt(c.toLong()),color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text(l,color=Muted,fontSize=11.sp) } } }
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) { listOf("فعال" to rules.count { it.enabled },"اعلان امروز" to rules.count { it.lastTriggeredAt>System.currentTimeMillis()-86400000 },"غیرفعال" to rules.count { !it.enabled }).forEach { (l,c)->Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(fmt(c.toLong()),color=Gold,fontSize=28.sp,lineHeight=38.sp,fontWeight=FontWeight.Bold);Text(l,color=Muted,fontSize=11.sp,lineHeight=15.sp) } } }
   } }
-  if(rules.isEmpty()) item { PremiumCard { Text("هنوز هشداری تعریف نشده است",fontWeight=FontWeight.Bold);Text("دارایی، شرط و هدف را انتخاب کنید. هشدار پس از دریافت قیمت معتبر بررسی می‌شود.",color=Muted,fontSize=12.sp) } }
+  if(rules.isEmpty()) item { PremiumCard { Text("هنوز هشداری تعریف نشده است",fontWeight=FontWeight.Bold);Text("دارایی، شرط و هدف را انتخاب کنید. هشدار پس از دریافت قیمت معتبر بررسی می‌شود.",color=Muted,fontSize=12.sp,lineHeight=16.sp) } }
   items(rules,key={it.id}) { rule->PremiumCard {
    Row(verticalAlignment=Alignment.CenterVertically) { Icon(assetIcon(rule.asset),null,tint=Gold);Spacer(Modifier.width(8.dp));Text(Assets.label(rule.asset),Modifier.weight(1f),fontWeight=FontWeight.Bold);Switch(rule.enabled,{store.update(rule.copy(enabled=it,wasHit=false));rules=store.load()}) }
-   Text(when(rule.kind) { "CHANGE"->"تغییر ${rule.percent}٪ در ${rule.minutes} دقیقه";"DIVERGENCE"->"اختلاف منابع بیش از ${rule.percent}٪";else->(if(rule.above) "بالاتر از " else "پایین‌تر از ")+priceFmt(rule.target,if(rule.asset==Assets.OUNCE) 2 else 0)+(if(rule.asset==Assets.OUNCE) " دلار" else " تومان") },color=if(rule.above) Green else Red,fontSize=13.sp)
+   Text(when(rule.kind) { "CHANGE"->"تغییر ${rule.percent}٪ در ${rule.minutes} دقیقه";"DIVERGENCE"->"اختلاف منابع بیش از ${rule.percent}٪";else->(if(rule.above) "بالاتر از " else "پایین‌تر از ")+priceFmt(rule.target,if(rule.asset==Assets.OUNCE) 2 else 0)+(if(rule.asset==Assets.OUNCE) " دلار" else " تومان") },color=if(rule.above) Green else Red,fontSize=13.sp,lineHeight=18.sp)
    Row { TextButton({editing=rule}) { Icon(Icons.Rounded.Edit,null,Modifier.size(17.dp));Text("ویرایش") };TextButton({store.delete(rule.id);rules=store.load()}) { Icon(Icons.Rounded.DeleteOutline,null,tint=Red,modifier=Modifier.size(17.dp));Text("حذف",color=Red) } }
   } }
   item { GoldButton("هشدار جدید",{editing=PriceAlert(UUID.randomUUID().toString(),Assets.GOLD18,true,0)},icon=Icons.Rounded.Add) }
-  item { Text("در حالت دستی، هشدار فقط پس از بروزرسانی شما بررسی می‌شود.",color=Muted,fontSize=11.sp);Spacer(Modifier.height(8.dp)) }
+  item { Text("در حالت دستی، هشدار فقط پس از بروزرسانی شما بررسی می‌شود.",color=Muted,fontSize=11.sp,lineHeight=15.sp);Spacer(Modifier.height(8.dp)) }
  }
  editing?.let { initial->
   var asset by remember(initial.id) { mutableStateOf(initial.asset) };var kind by remember(initial.id) { mutableStateOf(initial.kind) };var above by remember(initial.id) { mutableStateOf(initial.above) }
