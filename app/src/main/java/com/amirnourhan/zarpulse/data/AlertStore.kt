@@ -11,7 +11,8 @@ data class PriceAlert(
     val above: Boolean,
     val target: Long,
     val enabled: Boolean = true,
-    val lastTriggeredAt: Long = 0L
+    val lastTriggeredAt: Long = 0L,
+    val kind:String="TARGET",val percent:Double=2.0,val minutes:Int=5,val wasHit:Boolean=false
 )
 
 class AlertStore(context: Context) {
@@ -31,7 +32,7 @@ class AlertStore(context: Context) {
                             above = o.optBoolean("above", true),
                             target = o.optLong("target"),
                             enabled = o.optBoolean("enabled", true),
-                            lastTriggeredAt = o.optLong("lastTriggeredAt")
+                            lastTriggeredAt = o.optLong("lastTriggeredAt"),kind=o.optString("kind","TARGET"),percent=o.optDouble("percent",2.0),minutes=o.optInt("minutes",5),wasHit=o.optBoolean("wasHit")
                         )
                     )
                 }
@@ -48,7 +49,7 @@ class AlertStore(context: Context) {
                 put("above", r.above)
                 put("target", r.target)
                 put("enabled", r.enabled)
-                put("lastTriggeredAt", r.lastTriggeredAt)
+                put("lastTriggeredAt", r.lastTriggeredAt);put("kind",r.kind);put("percent",r.percent);put("minutes",r.minutes);put("wasHit",r.wasHit)
             })
         }
         prefs.edit().putString("rules", a.toString()).apply()
@@ -61,6 +62,6 @@ class AlertStore(context: Context) {
     fun delete(id: String) = save(load().filterNot { it.id == id })
 
     fun update(rule: PriceAlert) {
-        save(load().map { if (it.id == rule.id) rule else it })
+        val list=load();save(if(list.any { it.id==rule.id }) list.map { if(it.id==rule.id) rule else it } else list+rule)
     }
 }

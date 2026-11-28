@@ -1,58 +1,31 @@
 package com.amirnourhan.zarpulse.ui
-
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import com.amirnourhan.zarpulse.data.MarketSnapshot
-import java.text.NumberFormat
-import java.util.Locale
-
-@Composable
-fun CalculatorScreen(snapshot:MarketSnapshot,padding:PaddingValues){
-    var weight by remember{ mutableStateOf("") }
-    var purity by remember{ mutableStateOf("750") }
-    var price18 by remember{ mutableStateOf(snapshot.gold18.value?.toString().orEmpty()) }
-
-    val w=weight.toDoubleOrNull()?:0.0
-    val p=purity.toDoubleOrNull()?:750.0
-    val base18=price18.toDoubleOrNull()?:0.0
-    val fraction=if(p<=24.0) p/24.0 else p/1000.0
-    val pure24=if(base18>0) base18/.75 else 0.0
-    val value=w*fraction*pure24
-    val eq18=if(fraction>0) w*fraction/.75 else 0.0
-
-    LazyColumn(
-        Modifier.fillMaxSize().background(Bg).padding(padding).padding(horizontal=14.dp),
-        verticalArrangement=Arrangement.spacedBy(10.dp)
-    ){
-        item{ ScreenHeader("محاسبه ارزش طلا","محاسبه سریع بر اساس وزن، عیار و قیمت روز") }
-        item{
-            DarkCard{
-                OutlinedTextField(weight,{weight=it},label={Text("وزن (گرم)")},modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(purity,{purity=it},label={Text("عیار؛ مثال 750 یا 18")},modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(price18,{price18=it.filter(Char::isDigit)},label={Text("قیمت یک گرم طلای ۱۸")},modifier=Modifier.fillMaxWidth())
-            }
-        }
-        item{
-            GoldCard{
-                SectionTitle("ارزش تقریبی","◇")
-                Text(formatMoney(value),color=TextMain,fontWeight=FontWeight.Black,fontSize=34.sp)
-                Text("معادل وزن ۱۸ عیار: "+String.format(Locale.US,"%.3f",eq18)+" گرم",color=Green)
-                Text("محاسبه بدون اجرت، مالیات و سود فروشنده است.",color=Muted,fontSize=12.sp)
-            }
-        }
-        item{
-            DarkCard{
-                SectionTitle("تبدیل و مقادیر سریع","↔")
-                Text("18K (750)    24K (999)    750 خلوص    مثقال 4.608g",color=Gold,fontWeight=FontWeight.Bold)
-            }
-        }
-        item{ Spacer(Modifier.height(12.dp)) }
-    }
+import com.amirnourhan.zarpulse.data.*
+@Composable fun CalculatorScreen(snapshot:MarketSnapshot,padding:PaddingValues) {
+ var weight by rememberSaveable { mutableStateOf("") };var purity by rememberSaveable { mutableStateOf("750") };var price by rememberSaveable { mutableStateOf(snapshot.gold18.value?.toString().orEmpty()) };var mithqal by rememberSaveable { mutableStateOf(false) }
+ val result=GoldCalculator.calculate(weight,purity,price,mithqal)
+ LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  item { ScreenHeader("محاسبه ارزش طلا","محاسبه بر اساس وزن، خلوص و قیمت یک گرم طلای ۱۸") }
+  item { PremiumCard { SectionTitle("اطلاعات طلا",Icons.Rounded.Calculate);PremiumOutlinedField(weight,{weight=it},if(mithqal) "وزن (مثقال صیرفی)" else "وزن (گرم)",Modifier.fillMaxWidth());PremiumOutlinedField(purity,{purity=it},"عیار / خلوص (۱۸ یا ۷۵۰)",Modifier.fillMaxWidth());PremiumOutlinedField(price,{price=it},"قیمت هر گرم طلای ۱۸ · تومان",Modifier.fillMaxWidth()) } }
+  item { GoldCard { SectionTitle("ارزش تقریبی",Icons.Rounded.Layers)
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(result?.value?.let { java.text.NumberFormat.getNumberInstance(java.util.Locale("fa")).format(it) } ?: "—",fontSize=31.sp,fontWeight=FontWeight.Bold);Text("تومان",color=Muted,fontSize=12.sp) };GoldBars(Modifier.size(88.dp)) }
+   HorizontalDivider(color=GoldSoft);Text("وزن معادل ۱۸ عیار: ${result?.equivalent18?.setScale(3,java.math.RoundingMode.HALF_UP)?.toPlainString() ?: "—"} گرم",color=Green,fontSize=14.sp)
+   Text("اجرت، سود و مالیات در این محاسبه لحاظ نشده است.",color=Muted,fontSize=11.sp)
+   if(weight.isNotEmpty()&&price.isNotEmpty()&&result==null) Text("وزن، قیمت و عیار معتبر وارد کنید.",color=Red,fontSize=12.sp)
+  } }
+  item { PremiumCard { SectionTitle("تبدیل و مقادیر سریع",Icons.Rounded.SwapHoriz)
+   LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { items(listOf("18K" to "18","24K" to "24","750" to "750","740" to "740","999" to "999")) { (l,v)->FilterChip(purity==v,{purity=v},label={Text(l)}) } }
+   ToggleLine("ورودی وزن به مثقال",mithqal){mithqal=it};Text("۱ مثقال صیرفی = ۴٫۶۰۸۳ گرم · ۲۴K = خلوص نظری ۱۰۰۰؛ ۹۹۹ جداست.",color=Muted,fontSize=11.sp)
+  } }
+  item { Spacer(Modifier.height(8.dp)) }
+ }
 }
-private fun formatMoney(v:Double)=NumberFormat.getNumberInstance(Locale.US).format(v.toLong())+" تومان"

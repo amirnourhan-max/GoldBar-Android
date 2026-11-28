@@ -1,23 +1,18 @@
 package com.amirnourhan.zarpulse.data
-
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
-
 object RefreshController {
-    fun apply(context: Context) {
-        val s = SourceStore(context)
-        context.stopService(Intent(context, LiveRefreshService::class.java))
-        if (!s.hasAnyActiveSource() || s.refreshMode == "MANUAL") {
-            WorkManager.getInstance(context).cancelUniqueWork("zar_pulse_market_refresh")
-            return
-        }
-        if (s.refreshSeconds < 900L) {
-            WorkManager.getInstance(context).cancelUniqueWork("zar_pulse_market_refresh")
-            runCatching { ContextCompat.startForegroundService(context, Intent(context, LiveRefreshService::class.java)) }
-        } else {
-            MarketWorker.schedule(context)
-        }
-    }
+ fun apply(context:Context,userInitiated:Boolean=false) {
+  val s=SourceStore(context);if(userInitiated) { s.livePaused=false;s.refreshError="" }
+  val engine=RefreshPolicy.engine(s.refreshMode,s.refreshSeconds,s.hasAnyActiveSource(),s.livePaused)
+  if(engine!=RefreshPolicy.Engine.WORK) WorkManager.getInstance(context).apply { cancelUniqueWork("zar_pulse_market_refresh");cancelUniqueWork("zar_pulse_market_refresh_now") }
+  if(engine!=RefreshPolicy.Engine.FOREGROUND) context.stopService(Intent(context,LiveRefreshService::class.java))
+  when(engine) {
+   RefreshPolicy.Engine.FOREGROUND->if(userInitiated) try { ContextCompat.startForegroundService(context,Intent(context,LiveRefreshService::class.java)) } catch(e:RuntimeException) { s.livePaused=true;s.refreshError="Android اجازه شروع حالت زنده را نداد؛ دوباره از داخل برنامه فعال کنید." }
+   RefreshPolicy.Engine.WORK->MarketWorker.schedule(context)
+   else->Unit
+  }
+ }
 }

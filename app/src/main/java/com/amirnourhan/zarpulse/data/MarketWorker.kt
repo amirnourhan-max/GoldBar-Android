@@ -13,7 +13,11 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 class MarketWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result = runCatching { MarketRepository(applicationContext).refresh(); Result.success() }.getOrElse { Result.retry() }
+    override suspend fun doWork():Result {
+        val s=SourceStore(applicationContext)
+        if(!inputData.getBoolean("user_initiated",false)&&RefreshPolicy.engine(s.refreshMode,s.refreshSeconds,s.hasAnyActiveSource(),s.livePaused)!=RefreshPolicy.Engine.WORK) return Result.success()
+        return try { MarketRepository(applicationContext).refresh();Result.success() } catch(e:kotlinx.coroutines.CancellationException) { throw e } catch(e:Exception) { Result.retry() }
+    }
 
     companion object {
         private const val PERIODIC_WORK = "zar_pulse_market_refresh"
@@ -26,8 +30,8 @@ class MarketWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
-        fun refreshNow(context: Context) {
-            val request = OneTimeWorkRequestBuilder<MarketWorker>().setConstraints(networkConstraint()).build()
+        fun refreshNow(context: Context, explicit:Boolean=true) {
+            val request = OneTimeWorkRequestBuilder<MarketWorker>().setInputData(androidx.work.workDataOf("user_initiated" to explicit)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(NOW_WORK, ExistingWorkPolicy.REPLACE, request)
         }
     }
