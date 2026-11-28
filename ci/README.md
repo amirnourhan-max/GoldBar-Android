@@ -1,0 +1,1 @@
+Public DEBUG-ONLY key, standard password `android`. This preserves install/update signatures across future review builds and CI. Never use it for production signing. Earlier APKs signed with an ephemeral runner key cannot accept an in-place update with this key; Android requires the original private signing key.

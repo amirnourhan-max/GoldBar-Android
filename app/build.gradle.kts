@@ -13,6 +13,12 @@ android {
         versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs { getByName("debug") {
+        storeFile = rootProject.file("ci/debug.keystore")
+        storePassword = "android"
+        keyAlias = "AndroidDebugKey"
+        keyPassword = "android"
+    } }
     buildTypes { release { isMinifyEnabled = false; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

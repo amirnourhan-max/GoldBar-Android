@@ -23,6 +23,10 @@ class DeviceAcceptanceTest {
  private val context get()=compose.activity.applicationContext
  private val device get()=UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
  private fun screenshot(name:String) { compose.waitForIdle();val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() };assertTrue(device.takeScreenshot(File(dir,"$name.png"))) }
+ @After fun preserveScreenshots() {
+  device.executeShellCommand("mkdir -p /data/local/tmp/zar-qa")
+  device.executeShellCommand("cp -R /sdcard/Android/data/${context.packageName}/files/qa/. /data/local/tmp/zar-qa/")
+ }
  @Before fun reset() {
   context.stopService(Intent(context,LiveRefreshService::class.java))
   listOf("source_settings","market_cache","settings","alerts","widget_render","encrypted_secrets").forEach { context.getSharedPreferences(it,0).edit().clear().commit() }
