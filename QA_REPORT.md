@@ -47,5 +47,5 @@ Actual API 35 screenshots were opened and reviewed against the supplied mockups.
 
 The implemented visual style uses vector gold bars instead of the mockups' photographic jewelry, and scrolls on shorter displays; it is not a pixel-for-pixel reproduction. The launcher host test deliberately fills its test activity, so its stretched full-screen image is not a recommended widget size. Theme screenshots use the actual shared renderer at normal widget dimensions.
 
-Final API 35: 10/10 passed. Final build, 34 unit tests, lint and signature verification passed. API 33 status is recorded below after completion.
+Final API 35: 10/10 passed. Final build, 34 unit tests, lint and signature verification passed. Final API 33: 9 passed, 1 API-35-only test skipped. All three final workflow jobs succeeded.
 
