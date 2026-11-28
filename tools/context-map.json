@@ -1,0 +1,222 @@
+{
+  "market": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/ZarPulseApp.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/MarketScreen.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketModels.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "theme",
+      "cache"
+    ]
+  },
+  "theme": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/PremiumUi.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/theme/Theme.kt"
+    ],
+    "checks": [
+      "./gradlew assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "market"
+    ]
+  },
+  "sources": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/SettingsScreen.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/SourceEditor.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/SourceFields.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/SourceHealthUi.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceConfig.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceStore.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceTester.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "extraction",
+      "security"
+    ]
+  },
+  "extraction": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/data/GenericSourceFetcher.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/PriceExtraction.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/TelegramPublicSource.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/TelegramParser.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/TalaApiSource.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "sources"
+    ]
+  },
+  "cache": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/data/CachePolicy.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketStore.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketRepository.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceStore.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "aggregation",
+      "refresh"
+    ]
+  },
+  "aggregation": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/data/PriceAggregator.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketRepository.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/GeneralSettings.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug"
+    ],
+    "related": [
+      "sources"
+    ]
+  },
+  "refresh": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/data/RefreshPolicy.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/RefreshController.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/LiveRefreshService.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketWorker.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/BootReceiver.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/MainActivity.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/GeneralSettings.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "widget",
+      "cache"
+    ]
+  },
+  "widget": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/WidgetStudio.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/widget/MarketWidget.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/WidgetOptions.kt",
+      "app/src/main/res/layout/market_widget.xml",
+      "app/src/main/res/xml/market_widget_info.xml"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "refresh",
+      "cache",
+      "theme"
+    ]
+  },
+  "chart": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/ChartScreen.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/PriceHistoryDb.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "cache"
+    ]
+  },
+  "alerts": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/AlertsScreen.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/AlertStore.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/AlertEvaluator.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/NotificationHelper.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "refresh"
+    ]
+  },
+  "calculator": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/CalculatorScreen.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/GoldCalculator.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "theme"
+    ]
+  },
+  "security": {
+    "files": [
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SecretStore.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceStore.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketStore.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": [
+      "sources"
+    ]
+  },
+  "build": {
+    "files": [
+      "app/build.gradle.kts",
+      "build.gradle.kts",
+      "settings.gradle.kts",
+      "gradle.properties",
+      ".github/workflows/android.yml",
+      "app/src/main/AndroidManifest.xml",
+      "ci/README.md"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest lintDebug assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": []
+  },
+  "tests": {
+    "files": [
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/PriceAggregatorTest.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/TelegramParserTest.kt",
+      "app/src/androidTest/java/com/amirnourhan/zarpulse/DeviceAcceptanceTest.kt"
+    ],
+    "checks": [
+      "./gradlew testDebugUnitTest assembleDebug",
+      "./gradlew connectedDebugAndroidTest"
+    ],
+    "related": []
+  }
+}

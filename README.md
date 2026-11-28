@@ -2,6 +2,10 @@
 
 Persian RTL Android gold/FX dashboard and configurable home-screen widget. Android 8+; target SDK 35. Jetpack Compose, bundled Vazirmatn (OFL), SQLite history, Android Keystore AES-GCM secrets, native RemoteViews widget.
 
+## Maintenance
+
+For focused changes, start with [AGENTS.md](AGENTS.md) and the [development map](docs/DEVELOPMENT.md). Run `python3 tools/context.py` to select only the relevant files and tests.
+
 ## Build
 
 JDK 17 and Android SDK 35:
