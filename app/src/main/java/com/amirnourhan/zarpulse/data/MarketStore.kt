@@ -44,9 +44,9 @@ class MarketStore(private val context: Context) {
 
     private fun getQuote(prefix: String, label: String): Quote {
         val has = prefs.contains(prefix + "_value")
-        return Quote(label, if (has) prefs.getLong(prefix + "_value", 0L) else null,
+        return Quote(label, if (has) prefs.getLong(prefix + "_value", 0L) * (if(prefix=="ounce"&&!prefs.contains(prefix+"_decimals")) 100 else 1) else null,
             prefs.getString(prefix + "_unit", "تومان").orEmpty(), prefs.getInt(prefix + "_direction", 0),
             prefs.getString(prefix + "_source", "").orEmpty(),prefs.getLong(prefix+"_timestamp",prefs.getLong("updatedAt",0)),
-            prefs.getString(prefix+"_change",null)?.toDoubleOrNull(),prefs.getBoolean(prefix+"_cached",false),prefs.getStringSet(prefix+"_ids",emptySet()).orEmpty().toSet(),prefs.getInt(prefix+"_decimals",0))
+            prefs.getString(prefix+"_change",null)?.toDoubleOrNull(),prefs.getBoolean(prefix+"_cached",false),prefs.getStringSet(prefix+"_ids",emptySet()).orEmpty().toSet(),prefs.getInt(prefix+"_decimals",if(prefix=="ounce") 2 else 0))
     }
 }
