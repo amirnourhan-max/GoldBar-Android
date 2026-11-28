@@ -36,4 +36,16 @@ GitHub Actions run 46114652932:
 
 Live JUST access can be blocked by the network/provider; controlled fixtures verify the parser and URL handling, not guaranteed public endpoint availability. No paid Tala API credential was supplied. OTP is a user-supplied request field. Android background limits prevent a guarantee of unlimited exact sub-minute polling. Existing debug installations with another signing key cannot be upgraded in place with this debug certificate.
 
-Visual review is recorded after the screenshot-preservation workflow completes; no claim of pixel-perfect mockup parity is made before that review.
+## Final visual review and delivery
+
+APK source commit: `774a822213dd607254981ae71de72ffbf48aaefc`.
+CI: https://github.com/amirnourhan-max/GoldBar-Android/actions/runs/46176921071
+APK SHA-256: `ed26c686dd26eb8d6fdaed29edd8a2a7c6dfb2ad0c9736a36398e24568fdbef5`
+APK size: 17,346,074 bytes; signature verified by apksigner (v2).
+
+Actual API 35 screenshots were opened and reviewed against the supplied mockups. Review found black inherited text on dark cards, excessive caption line height and default purple selected chips. These were corrected and rebuilt; final screenshots confirm white readable card content, gold selections, RTL navigation, populated and empty dashboards, real chart rendering, calculator input/result, source settings, alert editor and Widget Studio. All screenshots are in `qa/screenshots/`.
+
+The implemented visual style uses vector gold bars instead of the mockups' photographic jewelry, and scrolls on shorter displays; it is not a pixel-for-pixel reproduction. The launcher host test deliberately fills its test activity, so its stretched full-screen image is not a recommended widget size. Theme screenshots use the actual shared renderer at normal widget dimensions.
+
+Final API 35: 10/10 passed. Final build, 34 unit tests, lint and signature verification passed. API 33 status is recorded below after completion.
+
