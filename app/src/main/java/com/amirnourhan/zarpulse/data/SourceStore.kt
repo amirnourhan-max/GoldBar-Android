@@ -1,184 +1,89 @@
 package com.amirnourhan.zarpulse.data
-
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-class SourceStore(private val context: Context) {
-    private val prefs = context.getSharedPreferences("source_settings", Context.MODE_PRIVATE)
-
-    init { migrateLegacyDefaults() }
-
-    private fun migrateLegacyDefaults() {
-        val version = prefs.getInt("config_version", 1)
-        if (version < 2) {
-            prefs.edit()
-                .putBoolean("just_enabled", false)
-                .putBoolean("tala_enabled", false)
-                .putInt("config_version", 2)
-                .apply()
-            MarketStore(context).clear()
-        }
-    }
-
-    var justEnabled: Boolean
-        get() = prefs.getBoolean("just_enabled", false)
-        set(value) { prefs.edit().putBoolean("just_enabled", value).apply() }
-
-    var justUrl: String
-        get() = prefs.getString("just_url", "https://t.me/s/abshdh") ?: "https://t.me/s/abshdh"
-        set(value) { prefs.edit().putString("just_url", value.trim()).apply() }
-
-    var talaEnabled: Boolean
-        get() = prefs.getBoolean("tala_enabled", false)
-        set(value) { prefs.edit().putBoolean("tala_enabled", value).apply() }
-
-    var talaUrl: String
-        get() = prefs.getString("tala_url", "https://api.tala.ir/v1/rates/gold18,usd,eur")
-            ?: "https://api.tala.ir/v1/rates/gold18,usd,eur"
-        set(value) { prefs.edit().putString("tala_url", value.trim()).apply() }
-
-    var aggregationMethod: String
-        get() = prefs.getString("aggregation_method", "SMART") ?: "SMART"
-        set(value) { prefs.edit().putString("aggregation_method", value).apply() }
-
-    var outlierPercent: Double
-        get() = prefs.getString("outlier_percent", "2.5")?.toDoubleOrNull() ?: 2.5
-        set(value) { prefs.edit().putString("outlier_percent", value.coerceIn(0.1, 50.0).toString()).apply() }
-
-    var refreshMode: String
-        get() = prefs.getString("refresh_mode", "MANUAL") ?: "MANUAL"
-        set(value) { prefs.edit().putString("refresh_mode", value).apply() }
-
-    var refreshSeconds: Long
-        get() = prefs.getLong("refresh_seconds", 60L).coerceIn(5L, 86400L)
-        set(value) { prefs.edit().putLong("refresh_seconds", value.coerceIn(5L, 86400L)).apply() }
-
-    var widgetAssets: List<String>
-        get() = prefs.getString("widget_assets", null)
-            ?.split(",")?.filter { it in Assets.all }?.take(4)?.takeIf { it.isNotEmpty() }
-            ?: listOf(Assets.ABSHODEH, Assets.GOLD18, Assets.USD, Assets.COIN_CASH)
-        set(value) { prefs.edit().putString("widget_assets", value.filter { it in Assets.all }.distinct().take(4).joinToString(",")).apply() }
-
-    var widgetTheme: String
-        get() = prefs.getString("widget_theme", "AMOLED") ?: "AMOLED"
-        set(value) { prefs.edit().putString("widget_theme", value).apply() }
-
-    var widgetAccent: String
-        get() = prefs.getString("widget_accent", "GOLD") ?: "GOLD"
-        set(value) { prefs.edit().putString("widget_accent", value).apply() }
-
-    var widgetRadius: Int
-        get() = prefs.getInt("widget_radius", 24).coerceIn(0, 40)
-        set(value) { prefs.edit().putInt("widget_radius", value.coerceIn(0, 40)).apply() }
-
-    var widgetOpacity: Int
-        get() = prefs.getInt("widget_opacity", 96).coerceIn(30, 100)
-        set(value) { prefs.edit().putInt("widget_opacity", value.coerceIn(30, 100)).apply() }
-
-    var widgetFontSize: Int
-        get() = prefs.getInt("widget_font_size", 16).coerceIn(11, 24)
-        set(value) { prefs.edit().putInt("widget_font_size", value.coerceIn(11, 24)).apply() }
-
-    var widgetShowSource: Boolean
-        get() = prefs.getBoolean("widget_show_source", true)
-        set(value) { prefs.edit().putBoolean("widget_show_source", value).apply() }
-
-    var widgetShowTime: Boolean
-        get() = prefs.getBoolean("widget_show_time", true)
-        set(value) { prefs.edit().putBoolean("widget_show_time", value).apply() }
-
-    var widgetShowTrend: Boolean
-        get() = prefs.getBoolean("widget_show_trend", true)
-        set(value) { prefs.edit().putBoolean("widget_show_trend", value).apply() }
-
-    fun hasAnyActiveSource(): Boolean =
-        justEnabled || (talaEnabled && MarketStore(context).talaApiKey.isNotBlank()) || loadSources().any { it.enabled }
-
-    fun loadSources(): List<SourceConfig> {
-        val raw = prefs.getString("custom_sources", "[]") ?: "[]"
-        return runCatching {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val o = array.getJSONObject(i)
-                    add(SourceConfig(
-                        id = o.optString("id", UUID.randomUUID().toString()),
-                        name = o.optString("name", "منبع"),
-                        asset = o.optString("asset", Assets.GOLD18),
-                        url = o.optString("url"),
-                        regex = o.optString("regex"),
-                        enabled = o.optBoolean("enabled", true),
-                        includeInAverage = o.optBoolean("includeInAverage", true),
-                        weight = o.optDouble("weight", 1.0),
-                        multiplier = o.optDouble("multiplier", 1.0),
-                        useLogin = o.optBoolean("useLogin", false),
-                        username = o.optString("username"),
-                        password = o.optString("password"),
-                        apiKey = o.optString("apiKey"),
-                        apiHeader = o.optString("apiHeader", "x-api-key"),
-                        useSmsOtp = o.optBoolean("useSmsOtp", false),
-                        otpCode = o.optString("otpCode"),
-                        otpHeader = o.optString("otpHeader", "X-OTP-Code")
-                    ))
-                }
-            }
-        }.getOrElse { emptyList() }
-    }
-
-    fun saveSources(sources: List<SourceConfig>) {
-        val array = JSONArray()
-        sources.forEach { s ->
-            array.put(JSONObject().apply {
-                put("id", s.id); put("name", s.name); put("asset", s.asset); put("url", s.url); put("regex", s.regex)
-                put("enabled", s.enabled); put("includeInAverage", s.includeInAverage); put("weight", s.weight)
-                put("multiplier", s.multiplier); put("useLogin", s.useLogin); put("username", s.username)
-                put("password", s.password); put("apiKey", s.apiKey); put("apiHeader", s.apiHeader)
-                put("useSmsOtp", s.useSmsOtp); put("otpCode", s.otpCode); put("otpHeader", s.otpHeader)
-            })
-        }
-        prefs.edit().putString("custom_sources", array.toString()).apply()
-    }
-
-    fun upsert(source: SourceConfig) {
-        val list = loadSources().toMutableList()
-        val index = list.indexOfFirst { it.id == source.id }
-        if (index >= 0) list[index] = source else list.add(source)
-        saveSources(list)
-    }
-
-    fun delete(id: String) {
-        saveSources(loadSources().filterNot { it.id == id })
-        prefs.edit().remove("health_" + id).apply()
-    }
-
-    fun health(id: String): SourceHealth {
-        val raw = prefs.getString("health_" + id, null) ?: return SourceHealth()
-        return runCatching {
-            val o = JSONObject(raw)
-            SourceHealth(
-                ok = o.optBoolean("ok"),
-                lastValue = if (o.has("lastValue") && !o.isNull("lastValue")) o.optLong("lastValue") else null,
-                latencyMs = o.optLong("latencyMs"),
-                checkedAt = o.optLong("checkedAt"),
-                error = o.optString("error")
-            )
-        }.getOrDefault(SourceHealth())
-    }
-
-    fun saveHealth(id: String, health: SourceHealth) {
-        val o = JSONObject().apply {
-            put("ok", health.ok); if (health.lastValue != null) put("lastValue", health.lastValue) else put("lastValue", JSONObject.NULL)
-            put("latencyMs", health.latencyMs); put("checkedAt", health.checkedAt); put("error", health.error)
-        }
-        prefs.edit().putString("health_" + id, o.toString()).apply()
-    }
-
-    companion object {
-        fun newSource(): SourceConfig = SourceConfig(
-            id = UUID.randomUUID().toString(), name = "منبع جدید", asset = Assets.GOLD18,
-            url = "", regex = "([0-9۰-۹٠-٩,٬]+)"
-        )
-    }
+class SourceStore(private val context:Context) {
+ private val prefs=context.getSharedPreferences("source_settings",0)
+ private val secrets=SecretStore(context)
+ init {
+  // Never delete the old cache as a migration side effect.
+  if(prefs.contains("custom_sources")) {
+   secrets.put("sources",prefs.getString("custom_sources","[]").orEmpty())
+   check(prefs.edit().remove("custom_sources").commit())
+  }
+ }
+ var justEnabled:Boolean
+  get()=prefs.getBoolean("just_enabled",false)
+  set(v) { prefs.edit().putBoolean("just_enabled",v).commit(); invalidate() }
+ var justUrl:String
+  get()=prefs.getString("just_url","https://t.me/s/abshdh").orEmpty()
+  set(v) { prefs.edit().putString("just_url",v).commit(); invalidate() }
+ var talaEnabled:Boolean
+  get()=prefs.getBoolean("tala_enabled",false)
+  set(v) { prefs.edit().putBoolean("tala_enabled",v).commit(); invalidate() }
+ var talaUrl:String
+  get()=prefs.getString("tala_url","https://api.tala.ir/v1/rates/gold18,usd,eur").orEmpty()
+  set(v) { prefs.edit().putString("tala_url",v).commit(); invalidate() }
+ var aggregationMethod:String
+  get()=prefs.getString("aggregation_method","SMART").orEmpty()
+  set(v) { prefs.edit().putString("aggregation_method",v).commit(); invalidate() }
+ var outlierEnabled:Boolean
+  get()=prefs.getBoolean("outlier_enabled",true)
+  set(v) { prefs.edit().putBoolean("outlier_enabled",v).commit(); invalidate() }
+ var outlierPercent:Double
+  get()=prefs.getString("outlier_percent","2.5")?.toDoubleOrNull() ?: 2.5
+  set(v) { prefs.edit().putString("outlier_percent",v.toString()).commit(); invalidate() }
+ var fallbackSource:String
+  get()=prefs.getString("fallback_source","").orEmpty()
+  set(v) { prefs.edit().putString("fallback_source",v).commit(); invalidate() }
+ var refreshMode:String
+  get()=prefs.getString("refresh_mode","MANUAL").orEmpty()
+  set(v) { prefs.edit().putString("refresh_mode",v).commit() }
+ var refreshSeconds:Long
+  get()=prefs.getLong("refresh_seconds",60L)
+  set(v) { prefs.edit().putLong("refresh_seconds",v).commit() }
+ var showCached:Boolean
+  get()=prefs.getBoolean("show_cached",false)
+  set(v) { prefs.edit().putBoolean("show_cached",v).commit() }
+ var maxCacheAgeMinutes:Long
+  get()=prefs.getLong("max_cache_minutes",1440L)
+  set(v) { prefs.edit().putLong("max_cache_minutes",v).commit() }
+ var livePaused:Boolean
+  get()=prefs.getBoolean("live_paused",false)
+  set(v) { prefs.edit().putBoolean("live_paused",v).commit() }
+ var refreshError:String
+  get()=prefs.getString("refresh_error","").orEmpty()
+  set(v) { prefs.edit().putString("refresh_error",v).commit() }
+ val configRevision:Long get()=prefs.getLong("revision",0)
+ fun invalidate() {
+  prefs.edit().apply { putLong("revision",configRevision+1)
+   prefs.all.keys.filter { it.startsWith("health_") }.forEach { key->
+    val o=runCatching { JSONObject(prefs.getString(key,"{}").orEmpty()) }.getOrNull()
+    if(o!=null) { o.put("ok",false);o.put("error","تنظیمات تغییر کرده؛ دوباره تست کنید");putString(key,o.toString()) }
+   }
+  }.commit()
+  val store=MarketStore(context);var snapshot=store.load()
+  Assets.all.forEach { snapshot=snapshot.withQuote(it,snapshot.quoteFor(it).copy(cached=true)) };store.save(snapshot)
+ }
+ fun loadSources():List<SourceConfig> {
+  val raw=secrets.get("sources").ifBlank { "[]" };val a=JSONArray(raw)
+  return (0 until a.length()).map { SourceConfig.from(a.getJSONObject(it)) }
+ }
+ fun saveSources(list:List<SourceConfig>) { secrets.put("sources",JSONArray().apply { list.forEach { put(it.json()) } }.toString());invalidate() }
+ fun upsert(s:SourceConfig) { val list=loadSources();saveSources(if(list.any { it.id==s.id }) list.map { if(it.id==s.id) s else it } else list+s) }
+ fun delete(id:String) { saveSources(loadSources().filterNot { it.id==id });prefs.edit().remove("health_$id").commit() }
+ fun hasAnyActiveSource()=justEnabled || talaEnabled || loadSources().any { it.enabled }
+ fun activeIds():Set<String> = buildSet { if(justEnabled) add("JUST");if(talaEnabled) add("TALA");addAll(loadSources().filter { it.enabled }.map { it.id }) }
+ fun health(id:String):SourceHealth {
+  val o=JSONObject(prefs.getString("health_$id","{}").orEmpty())
+  return SourceHealth(o.optBoolean("ok"),if(o.has("lastValue")&&!o.isNull("lastValue")) o.getLong("lastValue") else null,o.optLong("latencyMs"),o.optLong("checkedAt"),o.optString("error"),o.optInt("httpStatus"),o.optLong("lastSuccessAt"))
+ }
+ fun saveHealth(id:String,h:SourceHealth) { prefs.edit().putString("health_$id",JSONObject().apply {
+  put("ok",h.ok);put("lastValue",h.lastValue);put("latencyMs",h.latencyMs);put("checkedAt",h.checkedAt);put("error",h.error);put("httpStatus",h.httpStatus);put("lastSuccessAt",h.lastSuccessAt)
+ }.toString()).commit() }
+ fun widgetOptions()=WidgetOptions.fromJson(prefs.getString("widget_options",null))
+ fun saveWidgetOptions(o:WidgetOptions) { prefs.edit().putString("widget_options",o.toJson()).commit() }
+ companion object { fun newSource()=SourceConfig(UUID.randomUUID().toString(),"منبع جدید",Assets.GOLD18,"",regex="([0-9۰-۹٠-٩,٬]+)") }
 }

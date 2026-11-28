@@ -1,82 +1,31 @@
 package com.amirnourhan.zarpulse.data
-
 import android.content.Context
-import android.os.SystemClock
-import androidx.glance.appwidget.updateAll
 import com.amirnourhan.zarpulse.widget.MarketWidget
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-class MarketRepository(private val context: Context) {
-    private val store = MarketStore(context)
-    private val sourceStore = SourceStore(context)
-    private val history = PriceHistoryDb(context)
-
-    suspend fun refresh(): MarketSnapshot = withContext(Dispatchers.IO) {
-        if (!sourceStore.hasAnyActiveSource()) {
-            store.clear()
-            val empty = MarketSnapshot()
-            MarketWidget().updateAll(context)
-            return@withContext empty
-        }
-
-        val previous = store.load()
-        var snapshot = MarketSnapshot()
-        var telegramOk = false
-        var talaOk = false
-        val samples = Assets.all.associateWith { mutableListOf<SourceSample>() }.toMutableMap()
-
-        fun add(asset: String, quote: Quote?, name: String, weight: Double = 1.0) {
-            quote?.value?.let { samples.getOrPut(asset) { mutableListOf() }.add(SourceSample(it, name, weight)) }
-        }
-
-        if (sourceStore.justEnabled) runCatching { TelegramPublicSource().fetch(sourceStore.justUrl) }.onSuccess { t ->
-            telegramOk = t.hasAnyQuote()
-            add(Assets.ABSHODEH, t.abshodeh, "JUST"); add(Assets.GRAM, t.gram, "JUST")
-            add(Assets.GOLD18, t.gram?.copy(label = "طلای ۱۸"), "JUST")
-            add(Assets.COIN_CASH, t.coinCash, "JUST"); add(Assets.COIN_HAVALEH, t.coinHavaleh, "JUST")
-        }
-
-        val apiKey = store.talaApiKey
-        if (sourceStore.talaEnabled && apiKey.isNotBlank()) runCatching { TalaApiSource().fetch(apiKey, sourceStore.talaUrl) }.onSuccess { t ->
-            talaOk = listOf(t.gold18, t.usd, t.eur).any { it?.value != null }
-            add(Assets.GOLD18, t.gold18, "Tala.ir"); add(Assets.USD, t.usd, "Tala.ir"); add(Assets.EUR, t.eur, "Tala.ir")
-        }
-
-        val fetcher = GenericSourceFetcher()
-        sourceStore.loadSources().filter { it.enabled }.forEach { source ->
-            val started = SystemClock.elapsedRealtime()
-            runCatching { fetcher.fetch(source) }.onSuccess { value ->
-                sourceStore.saveHealth(source.id, SourceHealth(true, value, SystemClock.elapsedRealtime()-started, System.currentTimeMillis(), ""))
-                if (source.includeInAverage) samples.getOrPut(source.asset) { mutableListOf() }.add(SourceSample(value, source.name, source.weight))
-            }.onFailure { error ->
-                sourceStore.saveHealth(source.id, SourceHealth(false, sourceStore.health(source.id).lastValue,
-                    SystemClock.elapsedRealtime()-started, System.currentTimeMillis(), error.message ?: "خطا"))
-            }
-        }
-
-        var anyFresh = false
-        Assets.all.forEach { asset ->
-            val result = PriceAggregator.aggregate(samples[asset].orEmpty(), sourceStore.aggregationMethod, sourceStore.outlierPercent) ?: return@forEach
-            val old = previous.quoteFor(asset)
-            val direction = when { old.value == null -> 0; result.value > old.value -> 1; result.value < old.value -> -1; else -> 0 }
-            snapshot = snapshot.withQuote(asset, Quote(Assets.label(asset), result.value,
-                if (asset == Assets.OUNCE) "USD" else "تومان", direction, result.sourceLabel))
-            anyFresh = true
-        }
-
-        if (!anyFresh) {
-            return@withContext previous
-        }
-
-        val now = System.currentTimeMillis()
-        snapshot = snapshot.copy(updatedAt = now, telegramOk = telegramOk, talaOk = talaOk)
-        val changed = Assets.all.any { snapshot.quoteFor(it).value != previous.quoteFor(it).value }
-        store.save(snapshot)
-        history.recordSnapshot(snapshot)
-        NotificationHelper.evaluate(context, snapshot)
-
-        if (sourceStore.refreshMode != "CHANGE" || changed) MarketWidget().updateAll(context)
-        snapshot
-    }
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+class MarketRepository(private val context:Context) {
+ companion object { private val mutex=Mutex() }
+ suspend fun refresh():MarketSnapshot=mutex.withLock { withContext(Dispatchers.IO) {
+  val s=SourceStore(context);val store=MarketStore(context)
+  if(!s.hasAnyActiveSource()) { MarketWidget.updateAll(context);return@withContext store.visible(s) }
+  val previous=store.load();val revision=s.configRevision;val epoch=store.epoch;val now=System.currentTimeMillis()
+  val samples=Assets.all.associateWith { mutableListOf<SourceSample>() }
+  fun add(a:String,q:Quote?,name:String,id:String) { q?.value?.takeIf { it>0 }?.let { samples.getValue(a).add(SourceSample(it,name,id=id));s.saveHealth("$id:$a",SourceHealth(true,it,0,now,"",200,now)) } }
+  val tester=SourceTester(context)
+  if(s.justEnabled) tester.measure("JUST") { val t=TelegramPublicSource().fetch(s.justUrl);add(Assets.ABSHODEH,t.abshodeh,"JUST","JUST");add(Assets.GRAM,t.gram,"JUST","JUST");add(Assets.GOLD18,t.gram,"JUST","JUST");add(Assets.COIN_CASH,t.coinCash,"JUST","JUST");add(Assets.COIN_HAVALEH,t.coinHavaleh,"JUST","JUST");(t.abshodeh?.value ?: t.gram?.value ?: t.coinCash?.value ?: 0) to 200 }
+  if(s.talaEnabled) tester.measure("TALA") { val t=TalaApiSource().fetch(store.talaApiKey,s.talaUrl);add(Assets.GOLD18,t.gold18,"Tala.ir","TALA");add(Assets.USD,t.usd,"Tala.ir","TALA");add(Assets.EUR,t.eur,"Tala.ir","TALA");(t.gold18?.value ?: t.usd?.value ?: error("بدون قیمت")) to 200 }
+  s.loadSources().filter { it.enabled }.forEach { cfg->val h=tester.test(cfg);if(h.ok&&cfg.includeInAverage&&h.lastValue!=null) samples.getValue(cfg.asset).add(SourceSample(h.lastValue,cfg.name,cfg.weight,cfg.priority,cfg.id)) }
+  if(epoch!=store.epoch) { store.clear();return@withContext store.visible(s) }
+  if(revision!=s.configRevision) return@withContext store.visible(s)
+  var result=previous;var fresh=false
+  PriceHistoryDb(context).use { db->Assets.all.forEach { a->
+   val old=previous.quoteFor(a);val v=PriceAggregator.aggregate(samples.getValue(a),s.aggregationMethod,s.outlierPercent,s.outlierEnabled,s.fallbackSource)
+   val q=if(v==null) old.copy(cached=true) else { fresh=true;Quote(Assets.label(a),v.value,if(a==Assets.OUNCE) "دلار / اونس" else "تومان",old.value?.let { v.value.compareTo(it) } ?: 0,v.sourceLabel,now,old.value?.takeIf { it>0 }?.let { (v.value-it)*100.0/it },false,v.ids,if(a==Assets.OUNCE) 2 else 0) }
+   result=result.withQuote(a,q);if(v!=null) db.record(a,q,now);samples.getValue(a).forEach { db.recordSource(a,it,now) }
+  };db.prune() }
+  result=result.copy(updatedAt=if(fresh) now else previous.updatedAt,telegramOk=s.justEnabled&&s.health("JUST").ok,talaOk=s.talaEnabled&&s.health("TALA").ok)
+  store.save(result);if(fresh) NotificationHelper.evaluate(context,result,samples)
+  MarketWidget.updateAll(context,onlyIfPriceChanged=s.refreshMode=="CHANGE");store.visible(s)
+ } }
 }

@@ -32,7 +32,9 @@ data class Quote(
     val value: Long? = null,
     val unit: String = "تومان",
     val direction: Int = 0,
-    val source: String = ""
+    val source: String = "",
+    val timestamp: Long = 0, val changePercent: Double? = null,
+    val cached: Boolean = false, val sourceIds: Set<String> = emptySet(), val decimals: Int = 0
 )
 
 data class MarketSnapshot(

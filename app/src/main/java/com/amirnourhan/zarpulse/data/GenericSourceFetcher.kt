@@ -1,75 +1,30 @@
 package com.amirnourhan.zarpulse.data
-
-import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
-
+import java.util.Base64
+class SourceHttpException(val status:Int):Exception("HTTP $status")
+object SourceHttp {
+ data class Response(val body:String,val status:Int)
+ fun get(url:String,headers:Map<String,String> = emptyMap()):Response {
+  val u=URL(url);require(u.protocol=="https" || u.protocol=="http" && u.host in listOf("127.0.0.1","localhost","10.0.2.2")) { "HTTPS لازم است" }
+  val c=(u.openConnection() as HttpURLConnection).apply { connectTimeout=8000;readTimeout=8000;instanceFollowRedirects=false;useCaches=false;setRequestProperty("User-Agent","Mozilla/5.0 ZarPulse/2.0")
+   headers.forEach { (k,v)->require(!k.contains('\n')&&!v.contains('\n')&&!v.contains('\r'));setRequestProperty(k,v) }
+  }
+  try { val code=c.responseCode;if(code !in 200..299) throw SourceHttpException(code)
+   val bytes=c.inputStream.use { input->val out=java.io.ByteArrayOutputStream();val buf=ByteArray(8192);while(out.size()<=2_000_000) { val n=input.read(buf);if(n<0) break;out.write(buf,0,n) };out.toByteArray() }
+   require(bytes.size<=2_000_000) { "پاسخ بیش از حد بزرگ است" };return Response(String(bytes,Charsets.UTF_8),code)
+  } finally { c.disconnect() }
+ }
+}
 class GenericSourceFetcher {
-    fun fetch(source: SourceConfig): Long {
-        require(source.url.startsWith("http://") || source.url.startsWith("https://")) { "لینک نامعتبر است" }
-        require(source.regex.isNotBlank()) { "Regex استخراج قیمت خالی است" }
-
-        val connection = (URL(source.url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 12_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Android) ZarPulse/1.1")
-            setRequestProperty("Accept-Language", "fa,en;q=0.8")
-            if (source.useLogin && source.username.isNotBlank()) {
-                val token = Base64.encodeToString(
-                    (source.username + ":" + source.password).toByteArray(Charsets.UTF_8),
-                    Base64.NO_WRAP
-                )
-                setRequestProperty("Authorization", "Basic " + token)
-            }
-            if (source.apiKey.isNotBlank()) {
-                setRequestProperty(source.apiHeader.ifBlank { "x-api-key" }, source.apiKey)
-            }
-            if (source.useSmsOtp && source.otpCode.isNotBlank()) {
-                setRequestProperty(source.otpHeader.ifBlank { "X-OTP-Code" }, source.otpCode)
-            }
-        }
-
-        try {
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) error("HTTP " + code)
-
-            val match = Regex(source.regex, setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).find(body)
-                ?: error("قیمت با Regex پیدا نشد")
-            val token = if (match.groupValues.size > 1) match.groupValues[1] else match.value
-            val normalized = normalizeDigits(token)
-                .replace(",", "")
-                .replace("٬", "")
-                .replace(" ", "")
-                .replace("\u00A0", "")
-            val numeric = normalized.filter { it.isDigit() || it == '.' }
-            val value = numeric.toDoubleOrNull() ?: error("عدد قیمت قابل تبدیل نیست")
-            return (value * source.multiplier).toLong()
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun normalizeDigits(text: String): String = buildString(text.length) {
-        text.forEach { ch ->
-            append(
-                when (ch) {
-                    '۰', '٠' -> '0'
-                    '۱', '١' -> '1'
-                    '۲', '٢' -> '2'
-                    '۳', '٣' -> '3'
-                    '۴', '٤' -> '4'
-                    '۵', '٥' -> '5'
-                    '۶', '٦' -> '6'
-                    '۷', '٧' -> '7'
-                    '۸', '٨' -> '8'
-                    '۹', '٩' -> '9'
-                    else -> ch
-                }
-            )
-        }
-    }
+ fun fetch(s:SourceConfig)=test(s).first
+ fun test(s:SourceConfig):Pair<Long,Int> {
+  val h=mutableMapOf<String,String>()
+  if(s.useLogin) h["Authorization"]="Basic "+Base64.getEncoder().encodeToString((s.username+":"+s.password).toByteArray())
+  if(s.apiKey.isNotBlank()) h[s.apiHeader.ifBlank { "x-api-key" }]=s.apiKey
+  if(s.token.isNotBlank()) h["Authorization"]="Bearer "+s.token
+  if(s.useSmsOtp && s.otpCode.isNotBlank()) h[s.otpHeader]=s.otpCode
+  s.customHeaders.lineSequence().filter { it.isNotBlank() }.forEach { require(it.contains(':'));h[it.substringBefore(':').trim()]=it.substringAfter(':').trim() }
+  val response=SourceHttp.get(s.url,h);return PriceExtraction.extract(response.body,s) to response.status
+ }
 }
