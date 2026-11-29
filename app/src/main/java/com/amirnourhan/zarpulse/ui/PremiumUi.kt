@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
@@ -23,7 +24,7 @@ val Stroke=Color(0xFF343A38);val Green=Color(0xFF38DC89);val Red=Color(0xFFFF747
 fun fmt(v:Long?)=v?.let { NumberFormat.getNumberInstance(Locale("fa")).format(it) } ?: "—"
 fun priceFmt(v:Long?,decimals:Int=0)=v?.let { NumberFormat.getNumberInstance(Locale("fa")).format(java.math.BigDecimal.valueOf(it).movePointLeft(decimals)) } ?: "—"
 fun timeLabel(t:Long)=if(t>0) SimpleDateFormat("HH:mm:ss",Locale("fa")).format(Date(t)) else "—"
-fun assetIcon(a:String):ImageVector=when(a) { Assets.USD,Assets.USDT->Icons.Rounded.AttachMoney;Assets.EUR->Icons.Rounded.Euro;Assets.COIN_CASH,Assets.COIN_HAVALEH->Icons.Rounded.Toll;Assets.OUNCE->Icons.Rounded.Public;Assets.GOLD18->Icons.Rounded.Diamond;else->Icons.Rounded.StackedBarChart }
+fun assetIcon(a:String):ImageVector=when(a) { Assets.USD->Icons.Rounded.AttachMoney;Assets.USDT->Icons.Rounded.CurrencyExchange;Assets.EUR->Icons.Rounded.Euro;Assets.COIN_CASH,Assets.COIN_HAVALEH->Icons.Rounded.Toll;Assets.OUNCE->Icons.Rounded.Public;Assets.GOLD18->Icons.Rounded.Diamond;else->Icons.Rounded.Layers }
 @Composable fun ScreenHeader(title:String,subtitle:String,live:Boolean=false) {
  Column(Modifier.fillMaxWidth().padding(top=4.dp,bottom=0.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.BarChart,null,tint=Gold,modifier=Modifier.size(29.dp));Spacer(Modifier.width(6.dp));Text("ZAR PULSE",color=Gold2,fontSize=23.sp,lineHeight=31.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp);Spacer(Modifier.weight(1f));if(live) InfoPill("داده معتبر",Green) else Text("GOLD & FX",color=Muted,fontSize=9.sp,lineHeight=12.sp) }
@@ -43,7 +44,7 @@ fun assetIcon(a:String):ImageVector=when(a) { Assets.USD,Assets.USDT->Icons.Roun
 @Composable fun InfoPill(text:String,color:Color=Gold,icon:ImageVector?=null) { Row(Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha=.08f)).border(.7.dp,color.copy(alpha=.4f),RoundedCornerShape(8.dp)).padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) { if(icon!=null) Icon(icon,null,tint=color,modifier=Modifier.size(13.dp));Text(text,color=color,fontSize=10.sp,lineHeight=14.sp,maxLines=1) } }
 @Composable fun IconBubble(icon:ImageVector,tint:Color=Gold) { Icon(icon,null,tint=tint,modifier=Modifier.size(26.dp)) }
 @Composable fun ZarBottomNav(selected:Int,onSelect:(Int)->Unit) {
- val entries=listOf("بازار" to Icons.Rounded.BarChart,"نمودار" to Icons.Rounded.ShowChart,"هشدارها" to Icons.Rounded.NotificationsNone,"محاسبه" to Icons.Rounded.Calculate,"تنظیمات" to Icons.Rounded.Settings)
+ val entries=listOf("بازار" to Icons.Outlined.BarChart,"نمودار" to Icons.Outlined.ShowChart,"هشدارها" to Icons.Outlined.NotificationsNone,"محاسبه" to Icons.Outlined.Calculate,"تنظیمات" to Icons.Outlined.Settings)
  Row(Modifier.fillMaxWidth().background(Bg2).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)) { entries.forEachIndexed { i,(label,icon)->val active=i==selected;val shape=RoundedCornerShape(17.dp)
   Column(Modifier.weight(1f).clip(shape).background(Brush.verticalGradient(if(active) listOf(Color(0xFF654A21),Color(0xFF211D15)) else listOf(Bg2,Bg2))).border(if(active) 1.dp else 0.dp,if(active) GoldSoft else Color.Transparent,shape).clickable { onSelect(i) }.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) { Icon(icon,label,tint=if(active) Gold2 else Muted,modifier=Modifier.size(25.dp));Text(label,color=if(active) Gold2 else Muted,fontSize=10.sp,lineHeight=14.sp,fontWeight=if(active) FontWeight.Bold else FontWeight.Normal) }
  } }
