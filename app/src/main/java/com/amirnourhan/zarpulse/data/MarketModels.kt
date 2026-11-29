@@ -13,6 +13,9 @@ object Assets {
 
     val all = listOf(ABSHODEH, GOLD18, GRAM, COIN_CASH, COIN_HAVALEH, USD, EUR, OUNCE, USDT)
 
+    fun custom(name:String,unit:String)="custom:"+name.trim()+"|"+unit.trim()
+    fun unit(key:String)=if(key.startsWith("custom:")) key.substringAfter('|') else if(key==OUNCE) "دلار / اونس" else if(key==ABSHODEH) "تومان / مثقال" else "تومان"
+    fun decimals(key:String)=if(key==OUNCE||key.startsWith("custom:")) 2 else 0
     fun label(key: String): String = when (key) {
         ABSHODEH -> "آبشده"
         GOLD18 -> "طلای ۱۸"
@@ -23,7 +26,7 @@ object Assets {
         EUR -> "یورو"
         OUNCE -> "اونس"
         USDT -> "تتر"
-        else -> key
+        else -> if(key.startsWith("custom:")) key.removePrefix("custom:").substringBefore('|') else key
     }
 }
 
@@ -49,7 +52,8 @@ data class MarketSnapshot(
     val usdt: Quote = Quote("تتر"),
     val updatedAt: Long = 0L,
     val telegramOk: Boolean = false,
-    val talaOk: Boolean = false
+    val talaOk: Boolean = false,
+    val extra: Map<String,Quote> = emptyMap()
 )
 
 fun MarketSnapshot.quoteFor(asset: String): Quote = when (asset) {
@@ -62,7 +66,7 @@ fun MarketSnapshot.quoteFor(asset: String): Quote = when (asset) {
     Assets.EUR -> eur
     Assets.OUNCE -> ounce
     Assets.USDT -> usdt
-    else -> Quote(Assets.label(asset))
+    else -> extra[asset] ?: Quote(Assets.label(asset),unit=Assets.unit(asset),decimals=Assets.decimals(asset))
 }
 
 fun MarketSnapshot.withQuote(asset: String, quote: Quote): MarketSnapshot = when (asset) {
@@ -75,5 +79,5 @@ fun MarketSnapshot.withQuote(asset: String, quote: Quote): MarketSnapshot = when
     Assets.EUR -> copy(eur = quote)
     Assets.OUNCE -> copy(ounce = quote)
     Assets.USDT -> copy(usdt = quote)
-    else -> this
+    else -> copy(extra=extra+(asset to quote))
 }

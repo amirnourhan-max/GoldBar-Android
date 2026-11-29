@@ -65,7 +65,7 @@ class SourceStore(private val context:Context) {
    }
   }.commit()
   val store=MarketStore(context);var snapshot=store.load()
-  Assets.all.forEach { snapshot=snapshot.withQuote(it,snapshot.quoteFor(it).copy(cached=true)) };store.save(snapshot)
+  (Assets.all+snapshot.extra.keys).forEach { snapshot=snapshot.withQuote(it,snapshot.quoteFor(it).copy(cached=true)) };store.save(snapshot)
  }
  fun loadSources():List<SourceConfig> {
   val raw=secrets.get("sources").ifBlank { "[]" };val a=JSONArray(raw)
@@ -85,5 +85,5 @@ class SourceStore(private val context:Context) {
  }.toString()).commit() }
  fun widgetOptions()=WidgetOptions.fromJson(prefs.getString("widget_options",null))
  fun saveWidgetOptions(o:WidgetOptions) { prefs.edit().putString("widget_options",o.toJson()).commit() }
- companion object { fun newSource()=SourceConfig(UUID.randomUUID().toString(),"منبع جدید",Assets.GOLD18,"",regex="([0-9۰-۹٠-٩,٬]+)") }
+ companion object { fun newSource()=SourceConfig(UUID.randomUUID().toString(),"منبع جدید",Assets.GOLD18,"",regex="") }
 }

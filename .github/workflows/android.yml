@@ -23,7 +23,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ZarPulse-2.0.0-debug
+          name: ZarPulse-2.1.0-debug
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/

@@ -10,7 +10,8 @@ class MarketRepository(private val context:Context) {
   val s=SourceStore(context);val store=MarketStore(context)
   if(!s.hasAnyActiveSource()) { MarketWidget.updateAll(context);return@withContext store.visible(s) }
   val previous=store.load();val revision=s.configRevision;val epoch=store.epoch;val now=System.currentTimeMillis()
-  val samples=Assets.all.associateWith { mutableListOf<SourceSample>() }
+  val assets=(Assets.all+s.loadSources().map { it.asset }).distinct()
+  val samples=assets.associateWith { mutableListOf<SourceSample>() }
   fun add(a:String,q:Quote?,name:String,id:String) { q?.value?.takeIf { it>0 }?.let { samples.getValue(a).add(SourceSample(it,name,id=id));s.saveHealth("$id:$a",SourceHealth(true,it,0,now,"",200,now)) } }
   val tester=SourceTester(context)
   if(s.justEnabled) tester.measure("JUST") { val t=TelegramPublicSource().fetch(s.justUrl);add(Assets.ABSHODEH,t.abshodeh,"JUST","JUST");add(Assets.GRAM,t.gram,"JUST","JUST");add(Assets.GOLD18,t.gram,"JUST","JUST");add(Assets.COIN_CASH,t.coinCash,"JUST","JUST");add(Assets.COIN_HAVALEH,t.coinHavaleh,"JUST","JUST");(t.abshodeh?.value ?: t.gram?.value ?: t.coinCash?.value ?: 0) to 200 }
@@ -19,9 +20,9 @@ class MarketRepository(private val context:Context) {
   if(epoch!=store.epoch) { store.clear();return@withContext store.visible(s) }
   if(revision!=s.configRevision) return@withContext store.visible(s)
   var result=previous;var fresh=false
-  PriceHistoryDb(context).use { db->Assets.all.forEach { a->
+  PriceHistoryDb(context).use { db->assets.forEach { a->
    val old=previous.quoteFor(a);val v=PriceAggregator.aggregate(samples.getValue(a),s.aggregationMethod,s.outlierPercent,s.outlierEnabled,s.fallbackSource)
-   val q=if(v==null) old.copy(cached=true) else { fresh=true;Quote(Assets.label(a),v.value,if(a==Assets.OUNCE) "دلار / اونس" else "تومان",old.value?.let { v.value.compareTo(it) } ?: 0,v.sourceLabel,now,old.value?.takeIf { it>0 }?.let { (v.value-it)*100.0/it },false,v.ids,if(a==Assets.OUNCE) 2 else 0) }
+   val q=if(v==null) old.copy(cached=true) else { fresh=true;Quote(Assets.label(a),v.value,Assets.unit(a),old.value?.let { v.value.compareTo(it) } ?: 0,v.sourceLabel,now,old.value?.takeIf { it>0 }?.let { (v.value-it)*100.0/it },false,v.ids,Assets.decimals(a)) }
    result=result.withQuote(a,q);if(v!=null) db.record(a,q,now);samples.getValue(a).forEach { db.recordSource(a,it,now) }
   };db.prune() }
   result=result.copy(updatedAt=if(fresh) now else previous.updatedAt,telegramOk=s.justEnabled&&s.health("JUST").ok,talaOk=s.talaEnabled&&s.health("TALA").ok)

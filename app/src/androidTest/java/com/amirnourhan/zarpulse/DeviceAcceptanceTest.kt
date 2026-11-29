@@ -38,6 +38,24 @@ class DeviceAcceptanceTest {
   listOf("نمودار" to "02-chart-empty","هشدارها" to "03-alerts-empty","محاسبه" to "04-calculator","تنظیمات" to "05-sources").forEach { (t,n)->compose.onNodeWithContentDescription(t).performClick();screenshot(n) }
   compose.onNodeWithText("ویجت",useUnmergedTree=true).performClick();screenshot("06-widget-studio")
  }
+ @Test fun discoveryEditorAndResponsiveWidgets() {
+  compose.onNodeWithContentDescription("تنظیمات").performClick()
+  compose.onNodeWithText("افزودن منبع").performScrollTo().performClick()
+  compose.onNodeWithText("پیدا کردن قیمت").assertExists();screenshot("12-auto-source-editor")
+  val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() }
+  val quotes=listOf(Quote("آبشده",82600000,unit="تومان / مثقال",source="QA fixture",timestamp=System.currentTimeMillis(),changePercent=.81,direction=1),Quote("طلای ۱۸",null),Quote("دلار",105600,source="QA fixture",timestamp=System.currentTimeMillis(),cached=true))
+  listOf(720 to 360,720 to 540,360 to 360).forEach { (w,h)->
+   val b=WidgetRenderer.render(context,WidgetOptions(assets=listOf(Assets.ABSHODEH,Assets.GOLD18,Assets.USD),rows=3),quotes,w,h)
+   File(dir,"widget-responsive-${w}x${h}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG,100,it) }
+  }
+ }
+ @Test fun customAssetPersistsAndHonorsCachePolicy() {
+  val s=SourceStore(context);val asset=Assets.custom("نقره ۹۹۹","تومان / گرم")
+  s.upsert(SourceConfig("silver","نقره",asset,"https://example.org",cssSelector=".price"))
+  val q=Quote(Assets.label(asset),350125,unit=Assets.unit(asset),source="QA fixture",timestamp=System.currentTimeMillis(),sourceIds=setOf("silver"),decimals=2)
+  val m=MarketStore(context);m.save(MarketSnapshot().withQuote(asset,q));assertEquals(q,m.visible(s).quoteFor(asset))
+  s.delete("silver");assertNull(m.visible(s).quoteFor(asset).value);s.showCached=true;assertTrue(m.visible(s).quoteFor(asset).cached)
+ }
  @Test fun cacheUpgradeAndSecretsMigration() {
   context.getSharedPreferences("source_settings",0).edit().putString("custom_sources","""[{"id":"secret","name":"Test","asset":"usd","url":"https://example.com","password":"secret-pass","apiKey":"secret-api"}]""").commit()
   context.getSharedPreferences("settings",0).edit().putString("tala_api_key","legacy-tala").commit()

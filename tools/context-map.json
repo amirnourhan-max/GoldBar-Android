@@ -35,7 +35,9 @@
       "app/src/main/java/com/amirnourhan/zarpulse/ui/SourceHealthUi.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/SourceConfig.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/SourceStore.kt",
-      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceTester.kt"
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceTester.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/DiscoveryPanel.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceDiscovery.kt"
     ],
     "checks": [
       "./gradlew testDebugUnitTest assembleDebug",
@@ -53,7 +55,9 @@
       "app/src/main/java/com/amirnourhan/zarpulse/data/TelegramPublicSource.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/TelegramParser.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/TalaApiSource.kt",
-      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceDiscovery.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/SourceDiscoveryTest.kt"
     ],
     "checks": [
       "./gradlew testDebugUnitTest assembleDebug",

@@ -22,11 +22,11 @@ import kotlinx.coroutines.*
  val context=LocalContext.current;var o by remember { mutableStateOf(store.widgetOptions()) };var saved by remember { mutableStateOf(false) };val quotes=WidgetRenderer.quotes(context,o)
  Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Text("پیش‌نمایش زنده · همان رسم ویجت اصلی",color=Gold,fontSize=12.sp,lineHeight=16.sp)
-  BoxWithConstraints(Modifier.fillMaxWidth()) { val width=(maxWidth.value*2).toInt();val height=(100+o.assets.take(o.rows).size*52).coerceAtLeast(150)*2;val bitmap=remember(o,quotes,width) { WidgetRenderer.render(context,o,quotes,width,height) }
+  BoxWithConstraints(Modifier.fillMaxWidth()) { val width=(maxWidth.value*2).toInt();val height=(55+o.assets.take(o.rows).size*90).coerceAtLeast(150)*2;val bitmap=remember(o,quotes,width) { WidgetRenderer.render(context,o,quotes,width,height) }
    Box { Image(bitmap.asImageBitmap(),"پیش‌نمایش واقعی ویجت",Modifier.fillMaxWidth().height((height/2).dp));if(o.showRefresh) Icon(Icons.Rounded.Refresh,"بروزرسانی ویجت",tint=Color(WidgetRenderer.color(o.accent,0xffe4bd67.toInt())),modifier=Modifier.align(Alignment.BottomEnd).padding(12.dp).size(21.dp)) }
   }
   PremiumCard { SectionTitle("محتوای ویجت",Icons.Rounded.Widgets)
-   LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) { items(Assets.all.filter { it!=Assets.COIN_HAVALEH }) { a->FilterChip(a in o.assets,{o=o.copy(assets=if(a in o.assets) o.assets-a else o.assets+a);saved=false},label={Text(Assets.label(a))}) } }
+   LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) { items((Assets.all+store.loadSources().map { it.asset }).distinct().filter { it!=Assets.COIN_HAVALEH }) { a->FilterChip(a in o.assets,{o=o.copy(assets=if(a in o.assets) o.assets-a else o.assets+a);saved=false},label={Text(Assets.label(a))}) } }
    o.assets.forEachIndexed { index,a->
     Row(verticalAlignment=Alignment.CenterVertically) { Text(Assets.label(a),Modifier.weight(1f),fontSize=12.sp,lineHeight=16.sp);IconButton({val list=o.assets.toMutableList();java.util.Collections.swap(list,index,index-1);o=o.copy(assets=list)},enabled=index>0) { Icon(Icons.Rounded.KeyboardArrowUp,"بالاتر") };IconButton({val list=o.assets.toMutableList();java.util.Collections.swap(list,index,index+1);o=o.copy(assets=list)},enabled=index<o.assets.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown,"پایین‌تر") } }
     LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)) {

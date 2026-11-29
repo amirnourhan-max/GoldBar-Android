@@ -23,6 +23,7 @@ class MarketStore(private val context: Context) {
             putQuote("coinCash", snapshot.coinCash); putQuote("coinHavaleh", snapshot.coinHavaleh)
             putQuote("gold18", snapshot.gold18); putQuote("usd", snapshot.usd); putQuote("eur", snapshot.eur)
             putQuote("ounce", snapshot.ounce); putQuote("usdt", snapshot.usdt)
+            putStringSet("extra_assets",snapshot.extra.keys);snapshot.extra.forEach { (a,q)->putQuote(a,q) }
             putLong("updatedAt", snapshot.updatedAt); putBoolean("telegramOk", snapshot.telegramOk); putBoolean("talaOk", snapshot.talaOk)
         }.apply()
     }
@@ -33,7 +34,7 @@ class MarketStore(private val context: Context) {
         gold18 = getQuote("gold18", "طلای ۱۸ عیار"), usd = getQuote("usd", "دلار"),
         eur = getQuote("eur", "یورو"), ounce = getQuote("ounce", "اونس"), usdt = getQuote("usdt", "تتر"),
         updatedAt = prefs.getLong("updatedAt", 0L), telegramOk = prefs.getBoolean("telegramOk", false),
-        talaOk = prefs.getBoolean("talaOk", false)
+        talaOk = prefs.getBoolean("talaOk", false),extra=prefs.getStringSet("extra_assets",emptySet()).orEmpty().associateWith { getQuote(it,Assets.label(it)) }
     )
 
     private fun android.content.SharedPreferences.Editor.putQuote(prefix: String, q: Quote) {

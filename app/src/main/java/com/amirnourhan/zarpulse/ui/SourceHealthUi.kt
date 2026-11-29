@@ -20,6 +20,6 @@ import kotlinx.coroutines.*
 
 @Composable fun HealthDetails(h:SourceHealth,asset:String="") {
  if(h.checkedAt==0L) { Text("هنوز تست نشده",color=Muted,fontSize=10.sp,lineHeight=14.sp);return }
- Text(if(h.ok) "استخراج موفق: ${priceFmt(h.lastValue,if(asset==Assets.OUNCE) 2 else 0)}" else "خطا: ${h.error}",color=if(h.ok) Green else Red,fontSize=11.sp,lineHeight=15.sp)
+ Text(if(h.ok) "استخراج موفق: ${priceFmt(h.lastValue,Assets.decimals(asset))}" else "خطا: ${h.error}",color=if(h.ok) Green else Red,fontSize=11.sp,lineHeight=15.sp)
  Text("HTTP: ${if(h.httpStatus>0) h.httpStatus else "—"} · ${h.latencyMs} ms · آخرین موفق: ${timeLabel(h.lastSuccessAt)}",color=Muted,fontSize=10.sp,lineHeight=14.sp)
 }

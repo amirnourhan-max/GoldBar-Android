@@ -21,7 +21,7 @@ import java.util.*
  val context=LocalContext.current;var asset by remember { mutableStateOf(Assets.ABSHODEH) };var range by remember { mutableStateOf("24h") }
  var from by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date(System.currentTimeMillis()-86400000))) };var to by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date())) }
  var points by remember { mutableStateOf(emptyList<PricePoint>()) };var comparison by remember { mutableStateOf(emptyMap<String,Long>()) };var error by remember { mutableStateOf("") }
- val snapshot=MarketStore(context).visible(SourceStore(context));val quote=snapshot.quoteFor(asset);val decimals=if(asset==Assets.OUNCE) 2 else 0
+ val snapshot=MarketStore(context).visible(SourceStore(context));val quote=snapshot.quoteFor(asset);val decimals=Assets.decimals(asset)
  val ranges=mapOf("1h" to 3600000L,"6h" to 21600000L,"24h" to 86400000L,"7d" to 604800000L,"30d" to 2592000000L)
  LaunchedEffect(asset,range,from,to,snapshot.updatedAt) {
   val date=SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).apply { isLenient=false };val end=if(range=="Custom") runCatching { date.parse(to)!!.time }.getOrNull() else System.currentTimeMillis();val start=if(range=="Custom") runCatching { date.parse(from)!!.time }.getOrNull() else end!!-ranges.getValue(range)
@@ -30,7 +30,7 @@ import java.util.*
  }
  LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
   item { ScreenHeader("نمودار قیمت","روند واقعی قیمت‌های ثبت‌شده در دستگاه") }
-  item { LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) { items(listOf(Assets.ABSHODEH,Assets.GOLD18,Assets.USD,Assets.COIN_CASH,Assets.USDT,Assets.OUNCE)) { a->FilterChip(asset==a,{asset=a},label={Text(Assets.label(a))},leadingIcon={Icon(assetIcon(a),null,Modifier.size(16.dp))}) } } }
+  item { LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) { items((listOf(Assets.ABSHODEH,Assets.GOLD18,Assets.USD,Assets.COIN_CASH,Assets.USDT,Assets.OUNCE)+SourceStore(context).loadSources().map { it.asset }).distinct()) { a->FilterChip(asset==a,{asset=a},label={Text(Assets.label(a))},leadingIcon={Icon(assetIcon(a),null,Modifier.size(16.dp))}) } } }
   item { LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { items(ranges.keys.toList()+"Custom") { v->FilterChip(range==v,{range=v},label={Text(if(v=="Custom") "دلخواه" else v)}) } } }
   if(range=="Custom") item { PremiumCard { LtrField(from,{from=it},"From · yyyy-MM-dd HH:mm");LtrField(to,{to=it},"To · yyyy-MM-dd HH:mm") } }
   if(error.isNotBlank()) item { Text(error,color=Red,fontSize=11.sp,lineHeight=15.sp) }
@@ -39,7 +39,7 @@ import java.util.*
    if(points.size>=2) { PriceChart(points);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(timeLabel(points.first().time),color=Muted,fontSize=10.sp,lineHeight=14.sp);Text(timeLabel(points.last().time),color=Muted,fontSize=10.sp,lineHeight=14.sp) } }
    else Row(Modifier.fillMaxWidth().padding(vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { Icon(Icons.Rounded.ShowChart,null,tint=Gold,modifier=Modifier.size(36.dp));Column { Text("در انتظار تاریخچه قیمت",fontWeight=FontWeight.Bold,fontSize=14.sp,lineHeight=19.sp);Text("پس از دریافت حداقل دو قیمت معتبر، نمودار ساخته می‌شود.",color=Muted,fontSize=11.sp,lineHeight=15.sp) } }
   } }
-  item { PremiumCard { SectionTitle("خلاصه بازه",Icons.Rounded.BarChart);Text(priceFmt(quote.value,quote.decimals),fontSize=29.sp,lineHeight=39.sp,fontWeight=FontWeight.Bold);Text(if(asset==Assets.OUNCE) "دلار / اونس" else "تومان",color=Muted,fontSize=11.sp,lineHeight=15.sp);HorizontalDivider(color=Stroke)
+  item { PremiumCard { SectionTitle("خلاصه بازه",Icons.Rounded.BarChart);Text(priceFmt(quote.value,quote.decimals),fontSize=29.sp,lineHeight=39.sp,fontWeight=FontWeight.Bold);Text(Assets.unit(asset),color=Muted,fontSize=11.sp,lineHeight=15.sp);HorizontalDivider(color=Stroke)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
     Column { Text("بیشینه",color=Muted,fontSize=11.sp,lineHeight=15.sp);Text(priceFmt(points.maxOfOrNull { it.value },decimals),color=Green,fontSize=13.sp,lineHeight=18.sp) }
     Column { Text("کمینه",color=Muted,fontSize=11.sp,lineHeight=15.sp);Text(priceFmt(points.minOfOrNull { it.value },decimals),color=Red,fontSize=13.sp,lineHeight=18.sp) }
