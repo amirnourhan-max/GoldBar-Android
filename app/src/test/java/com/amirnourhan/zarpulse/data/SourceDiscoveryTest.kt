@@ -40,6 +40,10 @@ class SourceDiscoveryTest {
   val c=SourceDiscovery.parse(html,"https://www.tgju.org","دلار").single();assertEquals("ریال",c.unit)
   assertEquals(123000L,PriceExtraction.extract(html,c.config("s",Assets.USD)))
  }
+ @Test fun cannotReassignDiscoveredMithqalToDollar() {
+  val c=SourceDiscovery.Candidate("مثقال حواله دلار","https://example.org",".price","","123","تومان / مثقال")
+  assertTrue(runCatching { PriceExtraction.extract("<span class='price'>123</span>",c.config("s",Assets.USD)) }.isFailure)
+ }
  @Test fun searchNormalizationAndHttps() {
   assertTrue(SourceDiscovery.matches("آبشده نقدی","ابشده"));assertEquals("https://example.org",SourceDiscovery.url("example.org"))
   assertTrue(runCatching { SourceDiscovery.url("http://example.org") }.isFailure)

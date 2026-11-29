@@ -6,6 +6,9 @@ import java.math.RoundingMode
 object PriceExtraction {
  fun normalize(s:String)=buildString { s.forEach { append(if(it.isDigit()) Character.getNumericValue(it).toString() else it.toString()) } }.replace("٬","").replace(",","").replace("٫",".").replace(" ","").replace("\u00a0","")
  fun extract(body:String,s:SourceConfig):Long {
+  if(s.discoveredUnit.isNotBlank()) {
+   require(s.asset==SourceDiscovery.asset(s.expectedLabel,s.discoveredUnit.replace("ریال","تومان"))) { "دارایی یا واحد با نتیجه کشف‌شده مطابقت ندارد؛ دوباره جستجو کنید" }
+  }
   var token=when {
    s.jsonPath.isNotBlank()->{ val v=JsonPath.read<Any>(body,s.jsonPath);if(v is List<*>) { require(v.size==1) { "JSONPath باید یک قیمت برگرداند" };v.single().toString() } else v.toString() }
    s.cssSelector.isNotBlank()->{

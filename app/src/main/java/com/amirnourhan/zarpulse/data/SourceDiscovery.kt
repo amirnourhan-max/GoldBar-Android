@@ -8,7 +8,7 @@ import java.net.URI
 object SourceDiscovery {
     data class Candidate(val title:String,val url:String,val selector:String,val attribute:String,val raw:String,val unit:String) {
         fun config(id:String, asset:String)=SourceConfig(id,title,asset,url,regex="([0-9۰-۹٠-٩][0-9۰-۹٠-٩,٬٫.]*)",cssSelector=selector,
-            unitConversion=if(unit.startsWith("ریال")) "RIAL_TO_TOMAN" else "NONE",valueAttribute=attribute,expectedLabel=title)
+            unitConversion=if(unit.startsWith("ریال")) "RIAL_TO_TOMAN" else "NONE",valueAttribute=attribute,expectedLabel=title,discoveredUnit=unit)
     }
     fun asset(title:String,unit:String):String {
         val t=normalize(title)

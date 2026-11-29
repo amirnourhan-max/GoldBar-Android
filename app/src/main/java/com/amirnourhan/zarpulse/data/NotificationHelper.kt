@@ -37,7 +37,7 @@ object NotificationHelper {
             if(!hit&&rule.wasHit) rules[index]=rule.copy(wasHit=false)
             val cooledDown = now - rule.lastTriggeredAt > 30L * 60L * 1000L
             if (hit && !rule.wasHit && cooledDown) {
-                val text = Assets.label(rule.asset) + " = " + value.toString()
+                val text = Assets.label(rule.asset) + " = " + java.text.NumberFormat.getNumberInstance(java.util.Locale("fa")).format(java.math.BigDecimal.valueOf(value).movePointLeft(q.decimals))+" "+q.unit
                 val notification = NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(com.amirnourhan.zarpulse.R.drawable.ic_stat_gold)
                     .setContentTitle("Zar Pulse • هشدار قیمت")
