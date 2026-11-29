@@ -24,7 +24,7 @@ object SourceDiscovery {
         if(unit=="دلار / اونس" && t in listOf("اونس طلا","انس طلا","اونس")) return Assets.OUNCE
         return Assets.custom(title,unit)
     }
-    fun normalize(s:String)=s.replace('ي','ی').replace('ك','ک').replace("آ","ا").replace('\u200c',' ').lowercase().replace(Regex("\\s+")," ").trim()
+    fun normalize(s:String)=s.map { if(it.isDigit()) Character.forDigit(Character.getNumericValue(it),10) else it }.joinToString("").replace('ي','ی').replace('ك','ک').replace("آ","ا").replace('\u200c',' ').lowercase().replace(Regex("\\s+")," ").trim()
     fun matches(title:String,query:String):Boolean {
         val t=normalize(title);val words=normalize(query).split(' ').filter { it.isNotBlank() }
         return words.isNotEmpty() && words.all { t.contains(it) }
@@ -57,9 +57,9 @@ object SourceDiscovery {
             var unit=currency
             if(unit.isEmpty()&&(URI(url).host=="tgju.org"||URI(url).host.orEmpty().endsWith(".tgju.org"))) {
                 val slug=scope.attr("data-market-row")
-                unit=when { slug=="ons"->"دلار / اونس";slug in setOf("price_dollar_rl","price_eur","geram18","mesghal","abshodeh","sekee","sekeb","crypto-tether-irr")->"ریال";else->"" }
+                unit=when { slug in setOf("ons","silver","platinum","palladium")->"دلار / اونس";slug in setOf("price_dollar_rl","price_eur","geram18","mesghal","abshodeh","sekee","sekeb","crypto-tether-irr","gold_futures","gold_melted_transfer","silver_999","silver_925","geram24")->"ریال";else->"" }
             }
-            val measure=when { title.contains("مثقال")||title.contains("آبشده")->"مثقال";title.contains("گرم")||title.contains("عیار")->"گرم";title.contains("اونس")->"اونس";else->"" }
+            val measure=when { title.contains("مثقال")||title.contains("آبشده")->"مثقال";title.contains("گرم")||title.contains("عیار")->"گرم";title.contains("اونس")||title.contains("انس")->"اونس";else->"" }
             if(unit.isNotEmpty()&&!unit.contains('/')&&measure.isNotEmpty()) unit+=" / $measure"
             if(title.length in 2..100) result.add(Candidate(title,url,price.cssSelector(),attribute,numbers[0].value,unit))
         }
