@@ -38,14 +38,14 @@ object SourceDiscovery {
         require(query.trim().length>=2) { "نام دارایی را بنویسید" }
         val root=url(rawUrl);val html=SourceHttp.get(root).body;val results=parse(html,root,query).toMutableList()
         val doc=Jsoup.parse(html,root);val host=URI(root).host
-        val links=doc.select("a[href]").filter { matches(it.text(),query) }.map { it.absUrl("href").substringBefore('#') }
+        val links=doc.select("a[href]").toList().filter { matches(it.text(),query) }.map { it.absUrl("href").substringBefore('#') }
             .filter { runCatching { val u=URI(it);u.scheme=="https"&&u.host==host&&u.userInfo==null }.getOrDefault(false) }.distinct().take(5)
         // Prefer candidates already present; avoid polling unrelated pages.
         if(results.isEmpty()) for(link in links) runCatching { results.addAll(parse(SourceHttp.get(link).body,link,query)) }
         return results.distinctBy { listOf(it.url,it.title,it.raw,it.unit) }.take(20)
     }
     fun parse(html:String,url:String,query:String):List<Candidate> {
-        val doc=Jsoup.parse(html,url);doc.select("script,style,nav,footer").remove()
+        val doc=Jsoup.parse(html,url)
         val result=mutableListOf<Candidate>()
         fun add(title:String,price:Element,scope:Element,attribute:String="") {
             if(!matches(title,query)) return
@@ -70,7 +70,7 @@ object SourceDiscovery {
             if(row.hasAttr("data-price")) add(title,row,row,"data-price")
             else if(price!=null) add(title,price,row,if(price.hasAttr("content")) "content" else "")
         }
-        doc.select("[itemprop=price], [data-price], .price, .current-price, .last-price").filter { it.closest("tr")==null }.forEach { price->
+        doc.select("[itemprop=price], [data-price], .price, .current-price, .last-price").toList().filter { it.closest("tr")==null }.forEach { price->
             val scope=price.closest("article,li,[itemscope],.product,.card") ?: price.parent() ?: price
             val title=scope.selectFirst("[itemprop=name],h1,h2,h3,h4")?.text() ?: doc.selectFirst("h1")?.text().orEmpty()
             add(title,price,scope,when { price.hasAttr("content")->"content";price.hasAttr("data-price")->"data-price";else->"" })
