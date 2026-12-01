@@ -28,20 +28,20 @@ import kotlinx.coroutines.withContext
   if(!hasSource) item { Text("هیچ منبع فعالی تعریف نشده است",color=Muted,fontSize=11.sp,lineHeight=15.sp) }
   item { PremiumCard(accent=true) { val q=snapshot.abshodeh
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
      Text("آبشده",fontSize=19.sp,lineHeight=25.sp,fontWeight=FontWeight.Bold)
      Text("منبع: ${q.source.ifBlank { "—" }}",color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1)
-     Text(priceFmt(q.value,q.decimals),fontSize=30.sp,lineHeight=39.sp,fontWeight=FontWeight.Bold,maxLines=1)
+     Text(priceFmt(q.value,q.decimals),fontSize=26.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,maxLines=1)
      Text("تومان / مثقال",color=Muted,fontSize=11.sp,lineHeight=15.sp)
      ChangeBadge(q)
      Text(timeLabel(q.timestamp),color=Muted,fontSize=10.sp,lineHeight=14.sp)
     }
-    Box(Modifier.width(116.dp).height(140.dp)) {
+    Box(Modifier.width(116.dp).height(114.dp)) {
      GoldBars(Modifier.fillMaxSize())
      IconButton(onRefresh,Modifier.align(Alignment.TopEnd).size(32.dp),enabled=!loading) { if(loading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp) else Icon(Icons.Rounded.Refresh,"بروزرسانی",tint=Gold) }
     }
    }
-   Sparkline(histories[Assets.ABSHODEH].orEmpty(),q.direction,Modifier.fillMaxWidth().height(23.dp))
+   if(histories[Assets.ABSHODEH].orEmpty().size>=2) Sparkline(histories[Assets.ABSHODEH].orEmpty(),q.direction,Modifier.fillMaxWidth().height(19.dp))
   } }
   items(listOf(Assets.GOLD18,Assets.GRAM,Assets.COIN_CASH,Assets.USD,Assets.EUR,Assets.USDT).chunked(2)) { pair->
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
    Text(q.source.ifBlank { "بدون منبع" },Modifier.weight(1f),color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1)
    Text(timeLabel(q.timestamp),color=Muted,fontSize=9.sp,lineHeight=14.sp)
   }
-  Sparkline(points,q.direction,Modifier.fillMaxWidth().height(if(wide) 15.dp else 20.dp))
+  if(points.size>=2) Sparkline(points,q.direction,Modifier.fillMaxWidth().height(15.dp))
  }
 }
 @Composable internal fun Sparkline(points:List<PricePoint>,direction:Int,modifier:Modifier) {

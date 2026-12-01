@@ -75,6 +75,10 @@ object SourceDiscovery {
             val title=scope.selectFirst("[itemprop=name],h1,h2,h3,h4")?.text() ?: doc.selectFirst("h1")?.text().orEmpty()
             add(title,price,scope,when { price.hasAttr("content")->"content";price.hasAttr("data-price")->"data-price";else->"" })
         }
-        return result.distinctBy { it.title to it.raw }
+        // Offer only bindings that can replay against the very document they came from.
+        // Duplicate IDs and ambiguous scopes otherwise look valid but fail after saving.
+        return result.distinctBy { it.title to it.raw }.filter { candidate ->
+            runCatching { PriceExtraction.extract(html,candidate.config("verify",asset(candidate.title,candidate.unit.replace("ریال","تومان")))) }.isSuccess
+        }.sortedBy { if(normalize(it.title)==normalize(query)) 0 else 1 }
     }
 }

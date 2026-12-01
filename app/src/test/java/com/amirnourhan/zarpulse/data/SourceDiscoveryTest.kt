@@ -48,6 +48,14 @@ class SourceDiscoveryTest {
   assertTrue(SourceDiscovery.matches("آبشده نقدی","ابشده"));assertEquals("https://example.org",SourceDiscovery.url("example.org"))
   assertTrue(runCatching { SourceDiscovery.url("http://example.org") }.isFailure)
  }
+ @Test fun ambiguousSelectorIsNotOffered() {
+  val html="<article><h2>Silver</h2><b id='p' class='price'>32</b></article><article><h2>Gold</h2><b id='p' class='price'>90</b></article>"
+  assertTrue(SourceDiscovery.parse(html,"https://example.org","Silver").isEmpty())
+ }
+ @Test fun exactTitleRanksBeforeRelatedAssets() {
+  val html="<table><tr data-price='40'><th>دلار کانادا</th></tr><tr data-price='50'><th>دلار</th></tr></table>"
+  assertEquals("دلار",SourceDiscovery.parse(html,"https://example.org","دلار").first().title)
+ }
  @Test fun extractionBindingSurvivesStorage() {
   val c=SourceConfig("s","gold",Assets.GOLD18,"https://example.org",valueAttribute="data-price",expectedLabel="Gold")
   assertEquals(c,SourceConfig.from(c.json()))

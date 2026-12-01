@@ -32,7 +32,7 @@ object WidgetRenderer {
   val b=Bitmap.createBitmap(width.coerceAtLeast(1),height.coerceAtLeast(1),Bitmap.Config.ARGB_8888);val c=Canvas(b);val scale=width/360f;c.scale(scale,scale)
   val h=height/scale;val light=o.theme=="LIGHT";val bg=color(o.background,when(o.theme) { "LIGHT"->0xfff5f2e9.toInt();"DARK"->0xff171d24.toInt();else->Color.BLACK })
   val accent=color(o.accent,0xffe4bd67.toInt());val fg=color(o.text,if(light) 0xff181a1e.toInt() else 0xfff7f3e9.toInt());val muted=if(light) 0xff616670.toInt() else 0xffa0a5ae.toInt()
-  val p=Paint(Paint.ANTI_ALIAS_FLAG);val pad=o.padding.toFloat();val right=360-pad;val rect=RectF(1f,1f,359f,h-1)
+  val p=Paint(Paint.ANTI_ALIAS_FLAG);val pad=minOf(o.padding.toFloat(),h*.06f);val right=360-pad;val rect=RectF(1f,1f,359f,h-1)
   p.color=(bg and 0xffffff) or ((255*o.opacity/100) shl 24);c.drawRoundRect(rect,o.radius.toFloat(),o.radius.toFloat(),p)
   p.color=accent;p.alpha=90;p.style=Paint.Style.STROKE;p.strokeWidth=1f;c.drawRoundRect(rect,o.radius.toFloat(),o.radius.toFloat(),p);p.style=Paint.Style.FILL;p.alpha=255
   p.typeface=ResourcesCompat.getFont(context,R.font.vazirmatn)
@@ -42,10 +42,10 @@ object WidgetRenderer {
    c.drawText(label,x,y,p)
   }
   var y=pad
-  if(o.showHeader) { text("ZAR PULSE",right,y+16,15f,accent);y+=27 }
-  val footer=if(o.showRefresh) 28f else 8f
+  if(o.showHeader) { text("ZAR PULSE",right,y+16,15f,accent);y+=23 }
+  val footer=if(o.showRefresh) 22f else 6f
   val available=h-y-pad-footer
-  val count=minOf(quotes.size,(available/52f).toInt().coerceAtLeast(0))
+  val count=minOf(quotes.size,(available/50f).toInt().coerceAtLeast(0))
   val rowHeight=if(count>0) (available/count).coerceAtMost(120f) else 0f
   val start=y
   for((index,q) in quotes.take(count).withIndex()) {
@@ -68,7 +68,7 @@ object WidgetRenderer {
     text(q.unit,right,top+60,10f,muted,maxWidth=160f)
     if(o.showSource) text(q.source.ifBlank { "بدون منبع" },pad,top+60,10f,muted,Paint.Align.LEFT,150f)
     if(o.showTime&&rowHeight>=95f) text(if(q.timestamp>0) SimpleDateFormat("HH:mm:ss",Locale("fa")).format(Date(q.timestamp)) else "—",right,top+77,9f,muted)
-   } else if(o.showSource) text(q.source.ifBlank { "بدون منبع" },right,top+49,8f,muted,maxWidth=200f)
+   } else if(o.showSource) text(q.source.ifBlank { "بدون منبع" },right,top+45,8f,muted,maxWidth=200f)
   }
   if(quotes.size>count) text("${quotes.size-count}+ مورد · برای نمایش کامل ویجت را بزرگ‌تر کنید",right,h-pad,9f,muted,maxWidth=260f)
   return b
