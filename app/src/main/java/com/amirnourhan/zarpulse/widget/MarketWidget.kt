@@ -68,7 +68,10 @@ object WidgetRenderer {
     text(q.unit,right,top+60,10f,muted,maxWidth=160f)
     if(o.showSource) text(q.source.ifBlank { "بدون منبع" },pad,top+60,10f,muted,Paint.Align.LEFT,150f)
     if(o.showTime&&rowHeight>=95f) text(if(q.timestamp>0) SimpleDateFormat("HH:mm:ss",Locale("fa")).format(Date(q.timestamp)) else "—",right,top+77,9f,muted)
-   } else if(o.showSource) text(q.source.ifBlank { "بدون منبع" },right,top+45,8f,muted,maxWidth=200f)
+   } else {
+    text(q.unit,right,top+45,8f,muted,maxWidth=155f)
+    if(o.showSource) text(q.source.ifBlank { "بدون منبع" },pad,top+45,8f,muted,Paint.Align.LEFT,145f)
+   }
   }
   if(quotes.size>count) text("${quotes.size-count}+ مورد · برای نمایش کامل ویجت را بزرگ‌تر کنید",right,h-pad,9f,muted,maxWidth=260f)
   return b
