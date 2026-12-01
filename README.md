@@ -1,6 +1,8 @@
-# ZAR PULSE 2.0
+# ZAR PULSE 2.1
 
 Persian RTL Android gold/FX dashboard and configurable home-screen widget. Android 8+; target SDK 35. Jetpack Compose, bundled Vazirmatn (OFL), SQLite history, Android Keystore AES-GCM secrets, native RemoteViews widget.
+
+Latest changes, extraction limits and device evidence: [2.1.0 release report](docs/releases/2.1.0.md).
 
 ## Maintenance
 
@@ -21,7 +23,8 @@ The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. CI tests on API 33
 
 - All sources start disabled. The dashboard retains its cards with `—` until valid data is available.
 - JUST defaults to `https://t.me/s/abshdh`; its URL and Tala endpoint are editable. Tala requires a valid API key. Remote availability and extraction depend on the provider's current response.
-- Custom sources support regex capture, JSONPath, CSS selector, HTTPS, headers, Basic/Bearer/API credentials, an optional supplied OTP header, multiplier, and unit conversion. OTP is a supplied credential, not an automated login flow.
+- Source discovery starts with website URL and asset name. Public HTML candidates are verified before selection; exact names rank first. Unsupported JavaScript/login pages fail clearly. Custom assets keep their own names, units and precision.
+- Advanced custom sources support regex capture, JSONPath, CSS selector, HTTPS, headers, Basic/Bearer/API credentials, an optional supplied OTP header, multiplier, and unit conversion. OTP is a supplied credential, not an automated login flow.
 - Local prices are normalized to **toman**. Global ounce prices retain two USD decimals. Choose conversion explicitly when adding a source; do not aggregate incompatible units.
 - Disabled/deleted sources invalidate current prices. Stored prices appear only with the cache opt-in, within maximum age, and with `Cached`. Failed refreshes preserve stored values without presenting them as live. Cache and history clear independently.
 - Smart, mean, median and weighted aggregation support median-based outlier rejection and explicit fallback. Source priority affects Smart weighting.
