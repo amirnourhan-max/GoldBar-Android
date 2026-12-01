@@ -48,8 +48,8 @@ class SourceDiscoveryTest {
   assertTrue(SourceDiscovery.matches("آبشده نقدی","ابشده"));assertEquals("https://example.org",SourceDiscovery.url("example.org"))
   assertTrue(runCatching { SourceDiscovery.url("http://example.org") }.isFailure)
  }
- @Test fun ambiguousSelectorIsNotOffered() {
-  val html="<article><h2>Silver</h2><b id='p' class='price'>32</b></article><article><h2>Gold</h2><b id='p' class='price'>90</b></article>"
+ @Test fun inconsistentTitleScopeIsNotOffered() {
+  val html="<table><tr><td><h3>Silver</h3> ambiguous variant</td><td class='price'>32</td></tr></table>"
   assertTrue(SourceDiscovery.parse(html,"https://example.org","Silver").isEmpty())
  }
  @Test fun exactTitleRanksBeforeRelatedAssets() {
