@@ -8,10 +8,22 @@ class SourceStore(private val context:Context) {
  private val prefs=context.getSharedPreferences("source_settings",0)
  private val secrets=SecretStore(context)
  init {
-  // Never delete the old cache as a migration side effect.
+  // Preserve legitimate stored values; quarantine unbound legacy HTML extraction.
   if(prefs.contains("custom_sources")) {
    secrets.put("sources",prefs.getString("custom_sources","[]").orEmpty())
    check(prefs.edit().remove("custom_sources").commit())
+  }
+  if(prefs.getInt("binding_migration",0)<1) {
+   val old=loadManualSources();val unsafe=old.filter { it.adapter.isBlank()&&it.expectedLabel.isBlank()&&it.jsonPath.isBlank() }
+   if(unsafe.isNotEmpty()) {
+    val ids=unsafe.map { it.id }.toSet()
+    secrets.put("sources",JSONArray().apply { old.forEach { put((if(it.id in ids) it.copy(needsReview=true,enabled=false) else it).json()) } }.toString())
+    val market=MarketStore(context);var snapshot=market.load()
+    (Assets.all+snapshot.extra.keys).forEach { a->if(snapshot.quoteFor(a).sourceIds.any { it in ids }) snapshot=snapshot.withQuote(a,Quote(Assets.label(a),unit=Assets.unit(a),decimals=Assets.decimals(a))) }
+    market.save(snapshot)
+    prefs.edit().apply { ids.forEach { remove("health_$it") } }.commit()
+   }
+   prefs.edit().putInt("binding_migration",1).commit()
   }
  }
  var justEnabled:Boolean
@@ -56,6 +68,9 @@ class SourceStore(private val context:Context) {
  var refreshError:String
   get()=prefs.getString("refresh_error","").orEmpty()
   set(v) { prefs.edit().putString("refresh_error",v).commit() }
+ var lastRefreshAt:Long
+  get()=prefs.getLong("last_refresh_at",0)
+  set(v) { prefs.edit().putLong("last_refresh_at",v).apply() }
  val configRevision:Long get()=prefs.getLong("revision",0)
  fun invalidate() {
   prefs.edit().apply { putLong("revision",configRevision+1)
@@ -67,15 +82,19 @@ class SourceStore(private val context:Context) {
   val store=MarketStore(context);var snapshot=store.load()
   (Assets.all+snapshot.extra.keys).forEach { snapshot=snapshot.withQuote(it,snapshot.quoteFor(it).copy(cached=true)) };store.save(snapshot)
  }
- fun loadSources():List<SourceConfig> {
+ fun loadManualSources():List<SourceConfig> {
   val raw=secrets.get("sources").ifBlank { "[]" };val a=JSONArray(raw)
   return (0 until a.length()).map { SourceConfig.from(a.getJSONObject(it)) }
  }
+ fun loadSites():List<SiteSource> { val a=JSONArray(secrets.get("sites").ifBlank { "[]" });return (0 until a.length()).map { SiteSource.from(a.getJSONObject(it)) } }
+ fun saveSite(site:SiteSource) { val old=loadSites();val all=if(old.any { it.id==site.id }) old.map { if(it.id==site.id) site else it } else old+site;secrets.put("sites",JSONArray().apply { all.forEach { put(it.json()) } }.toString());invalidate() }
+ fun deleteSite(id:String) { secrets.put("sites",JSONArray().apply { loadSites().filterNot { it.id==id }.forEach { put(it.json()) } }.toString());invalidate() }
+ fun loadSources():List<SourceConfig> = loadManualSources()+loadSites().flatMap { it.sources() }
  fun saveSources(list:List<SourceConfig>) { secrets.put("sources",JSONArray().apply { list.forEach { put(it.json()) } }.toString());invalidate() }
- fun upsert(s:SourceConfig) { val list=loadSources();saveSources(if(list.any { it.id==s.id }) list.map { if(it.id==s.id) s else it } else list+s) }
- fun delete(id:String) { saveSources(loadSources().filterNot { it.id==id });prefs.edit().remove("health_$id").commit() }
- fun hasAnyActiveSource()=justEnabled || talaEnabled || loadSources().any { it.enabled }
- fun activeIds():Set<String> = buildSet { if(justEnabled) add("JUST");if(talaEnabled) add("TALA");addAll(loadSources().filter { it.enabled }.map { it.id }) }
+ fun upsert(s:SourceConfig) { val list=loadManualSources();saveSources(if(list.any { it.id==s.id }) list.map { if(it.id==s.id) s else it } else list+s) }
+ fun delete(id:String) { saveSources(loadManualSources().filterNot { it.id==id });prefs.edit().remove("health_$id").commit() }
+ fun hasAnyActiveSource()=justEnabled || talaEnabled || loadSources().any { it.enabled&&!it.needsReview }
+ fun activeIds():Set<String> = buildSet { if(justEnabled) add("JUST");if(talaEnabled) add("TALA");addAll(loadSources().filter { it.enabled&&!it.needsReview }.map { it.id }) }
  fun health(id:String):SourceHealth {
   val o=JSONObject(prefs.getString("health_$id","{}").orEmpty())
   return SourceHealth(o.optBoolean("ok"),if(o.has("lastValue")&&!o.isNull("lastValue")) o.getLong("lastValue") else null,o.optLong("latencyMs"),o.optLong("checkedAt"),o.optString("error"),o.optInt("httpStatus"),o.optLong("lastSuccessAt"))

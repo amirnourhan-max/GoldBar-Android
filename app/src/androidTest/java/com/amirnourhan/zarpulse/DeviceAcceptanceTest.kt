@@ -33,6 +33,35 @@ class DeviceAcceptanceTest {
   SourceStore(context).refreshMode="MANUAL";PriceHistoryDb(context).use { it.clear() }
   device.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
  }
+ @Test fun siteBatchAggregationUsesOneRequestPerPage() = runBlocking {
+  FixtureServer().use { first->FixtureServer().use { second->
+   first.price=100000;second.price=120000;val s=SourceStore(context);s.outlierEnabled=false;s.aggregationMethod="MEAN"
+   listOf(first,second).forEachIndexed { i,server->val id="site$i";s.saveSite(SiteSource(id,id,server.url,listOf(
+    SourceConfig("$id:usd",id,Assets.USD,server.url+"/multi",jsonPath="$.usd"),
+    SourceConfig("$id:eur",id,Assets.EUR,server.url+"/multi",jsonPath="$.eur")))) }
+   val result=MarketRepository(context).refresh();assertEquals(110000L,result.usd.value);assertEquals(111000L,result.eur.value)
+   assertEquals(1,first.requests.get());assertEquals(1,second.requests.get());assertEquals(2,result.usd.sourceIds.size)
+   s.saveWidgetOptions(WidgetOptions(assets=listOf(Assets.USD,Assets.EUR),rows=2));assertEquals(result.usd.value,WidgetRenderer.quotes(context,s.widgetOptions()).first().value)
+   s.deleteSite("site0");s.showCached=false;assertNull(MarketStore(context).visible(s).usd.value)
+   MarketRepository(context).refresh();assertEquals(120000L,MarketStore(context).visible(s).usd.value)
+  } }
+ }
+ @Test fun unsafeLegacyCacheIsQuarantinedEvenWithOptIn() {
+  val old=SourceConfig("unsafe","مثقال",Assets.GOLD18,"https://example.org",regex="([0-9]+)")
+  SecretStore(context).put("sources",org.json.JSONArray().put(old.json()).toString())
+  MarketStore(context).save(MarketSnapshot(gold18=Quote("طلای ۱۸",2026120211L,source="مثقال",timestamp=System.currentTimeMillis(),sourceIds=setOf("unsafe"))))
+  context.getSharedPreferences("source_settings",0).edit().remove("binding_migration").putBoolean("show_cached",true).commit()
+  val s=SourceStore(context);assertTrue(s.loadManualSources().single().needsReview);assertFalse(s.hasAnyActiveSource());assertNull(MarketStore(context).visible(s).gold18.value)
+ }
+ @Test fun reopeningAutomaticModeRestartsStoppedService() {
+  FixtureServer().use { server->val s=SourceStore(context);s.upsert(SourceConfig("resume","Resume",Assets.USD,server.url+"/price",jsonPath="$.price"));s.refreshMode="INTERVAL";s.refreshSeconds=20
+   compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+   compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+   val deadline=System.currentTimeMillis()+10000;while(server.requests.get()==0&&System.currentTimeMillis()<deadline) Thread.sleep(100)
+   assertTrue(server.requests.get()>0);assertTrue(LiveRefreshService.running)
+   s.refreshMode="MANUAL";compose.runOnUiThread { RefreshController.apply(compose.activity) }
+  }
+ }
  @Test fun cleanInstallAndAllScreens() {
   compose.onNodeWithText("هیچ منبع فعالی تعریف نشده است").assertExists();compose.onNodeWithText("آبشده",useUnmergedTree=true).assertExists();screenshot("01-market-empty")
   listOf("نمودار" to "02-chart-empty","هشدارها" to "03-alerts-empty","محاسبه" to "04-calculator","تنظیمات" to "05-sources").forEach { (t,n)->compose.onNodeWithContentDescription(t).performClick();screenshot(n) }
@@ -41,7 +70,7 @@ class DeviceAcceptanceTest {
  @Test fun discoveryEditorAndResponsiveWidgets() {
   compose.onNodeWithContentDescription("تنظیمات").performClick()
   compose.onNodeWithText("افزودن منبع").performScrollTo().performClick()
-  compose.onNodeWithText("پیدا کردن قیمت").assertExists();screenshot("12-auto-source-editor")
+  compose.onNodeWithText("شناسایی خودکار قیمت‌ها").assertExists();screenshot("12-auto-source-editor")
   val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() }
   val quotes=listOf(Quote("آبشده",82600000,unit="تومان / مثقال",source="QA fixture",timestamp=System.currentTimeMillis(),changePercent=.81,direction=1),Quote("طلای ۱۸",null),Quote("دلار",105600,source="QA fixture",timestamp=System.currentTimeMillis(),cached=true))
   listOf(720 to 360,720 to 540,360 to 360).forEach { (w,h)->
@@ -106,7 +135,7 @@ class DeviceAcceptanceTest {
   } } finally { host.stopListening();host.deleteAppWidgetId(id) }
  }
  @Test fun twentySecondForegroundPollingStopsWhenDisabled() { FixtureServer().use { server->val s=SourceStore(context);s.upsert(SourceConfig("fixture","Fixture",Assets.USD,server.url+"/price",jsonPath="$.price"));s.refreshMode="INTERVAL";s.refreshSeconds=20
-  compose.runOnUiThread { RefreshController.apply(compose.activity,true) };val deadline=System.currentTimeMillis()+65000;while(server.requests.get()<2&&System.currentTimeMillis()<deadline) Thread.sleep(250);assertTrue("Service must poll twice",server.requests.get()>=2)
+  compose.runOnUiThread { RefreshController.apply(compose.activity,true) };device.pressHome();val deadline=System.currentTimeMillis()+65000;while(server.requests.get()<2&&System.currentTimeMillis()<deadline) Thread.sleep(250);assertTrue("Service must poll twice",server.requests.get()>=2)
   s.refreshMode="MANUAL";compose.runOnUiThread { RefreshController.apply(compose.activity) };assertFalse(s.livePaused)
  } }
  @Test fun android15TimeoutStopsWithoutCrash() { org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT>=35)
@@ -116,9 +145,9 @@ class DeviceAcceptanceTest {
   }
  }
  private class FixtureServer:AutoCloseable {
-  private val server=ServerSocket(0);val requests=AtomicInteger(0);@Volatile var failing=false;val url="http://127.0.0.1:${server.localPort}"
+  private val server=ServerSocket(0);val requests=AtomicInteger(0);@Volatile var failing=false;@Volatile var price=123400L;val url="http://127.0.0.1:${server.localPort}"
   private val thread=Thread { while(!server.isClosed) try { server.accept().use { socket->socket.soTimeout=3000;val input=socket.getInputStream().bufferedReader();val path=input.readLine().orEmpty();var line=input.readLine();while(!line.isNullOrEmpty()) line=input.readLine();requests.incrementAndGet();val bad=failing||path.contains("broken")
-   val body=if(path.contains("telegram")) "<div class='tgme_widget_message_text'>#ابشده حواله 82,600,000<br>#گرم طلا 19,068,725</div>" else """{"price":123400}""";val bytes=body.toByteArray();socket.getOutputStream().apply { write("HTTP/1.1 ${if(bad) "500 Error" else "200 OK"}\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray());write(bytes);flush() }
+   val body=if(path.contains("telegram")) "<div class='tgme_widget_message_text'>#ابشده حواله 82,600,000<br>#گرم طلا 19,068,725</div>" else if(path.contains("multi")) """{"usd":$price,"eur":${price+1000}}""" else """{"price":$price}""";val bytes=body.toByteArray();socket.getOutputStream().apply { write("HTTP/1.1 ${if(bad) "500 Error" else "200 OK"}\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray());write(bytes);flush() }
   } } catch(e:Exception) { if(!server.isClosed) throw e } }.apply { isDaemon=true;start() }
   override fun close() { server.close();thread.join(1000) }
  }

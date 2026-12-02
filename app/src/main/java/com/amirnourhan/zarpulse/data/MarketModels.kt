@@ -14,7 +14,7 @@ object Assets {
     val all = listOf(ABSHODEH, GOLD18, GRAM, COIN_CASH, COIN_HAVALEH, USD, EUR, OUNCE, USDT)
 
     fun custom(name:String,unit:String)="custom:"+name.trim()+"|"+unit.trim()
-    fun unit(key:String)=if(key.startsWith("custom:")) key.substringAfter('|') else if(key==OUNCE) "دلار / اونس" else if(key==ABSHODEH) "تومان / مثقال" else "تومان"
+    fun unit(key:String)=if(key.startsWith("custom:")) key.substringAfter('|') else if(key==OUNCE) "دلار / اونس" else if(key==ABSHODEH) "تومان / مثقال" else if(key in listOf(GOLD18,GRAM)) "تومان / گرم" else "تومان"
     fun decimals(key:String)=if(key==OUNCE||key.startsWith("custom:")) 2 else 0
     fun label(key: String): String = when (key) {
         ABSHODEH -> "آبشده"

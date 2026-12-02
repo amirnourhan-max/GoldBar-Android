@@ -25,6 +25,9 @@ import kotlinx.coroutines.withContext
  LaunchedEffect(snapshot.updatedAt) { histories=withContext(Dispatchers.IO) { PriceHistoryDb(context).use { db->assets.associateWith { db.query(it,System.currentTimeMillis()-86400000,80) } } } }
  LazyColumn(Modifier.fillMaxSize().padding(p).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
   item { ScreenHeader("","") }
+  item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f)) { Text(RefreshStatus.label(context),color=Gold,fontSize=10.sp);val error=SourceStore(context).refreshError;if(error.isNotBlank()) Text(error,color=Muted,fontSize=9.sp,maxLines=2) }
+  } }
   if(!hasSource) item { Text("هیچ منبع فعالی تعریف نشده است",color=Muted,fontSize=11.sp,lineHeight=15.sp) }
   item { PremiumCard(accent=true) { val q=snapshot.abshodeh
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -44,8 +47,8 @@ import kotlinx.coroutines.withContext
    if(histories[Assets.ABSHODEH].orEmpty().size>=2) Sparkline(histories[Assets.ABSHODEH].orEmpty(),q.direction,Modifier.fillMaxWidth().height(19.dp))
   } }
   items(listOf(Assets.GOLD18,Assets.GRAM,Assets.COIN_CASH,Assets.USD,Assets.EUR,Assets.USDT).chunked(2)) { pair->
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    pair.forEach { a->MarketTile(a,snapshot.quoteFor(a),histories[a].orEmpty(),Modifier.weight(1f)) }
+   Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    pair.forEach { a->MarketTile(a,snapshot.quoteFor(a),histories[a].orEmpty(),Modifier.weight(1f).fillMaxHeight()) }
    }
   }
   item { MarketTile(Assets.OUNCE,snapshot.ounce,histories[Assets.OUNCE].orEmpty(),Modifier.fillMaxWidth(),true) }
@@ -71,7 +74,7 @@ import kotlinx.coroutines.withContext
    Text(q.source.ifBlank { "بدون منبع" },Modifier.weight(1f),color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1)
    Text(timeLabel(q.timestamp),color=Muted,fontSize=9.sp,lineHeight=14.sp)
   }
-  if(points.size>=2) Sparkline(points,q.direction,Modifier.fillMaxWidth().height(15.dp))
+  Sparkline(points,q.direction,Modifier.fillMaxWidth().height(15.dp))
  }
 }
 @Composable internal fun Sparkline(points:List<PricePoint>,direction:Int,modifier:Modifier) {

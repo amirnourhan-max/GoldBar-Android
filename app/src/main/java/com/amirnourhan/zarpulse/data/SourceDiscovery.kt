@@ -13,14 +13,14 @@ object SourceDiscovery {
     fun asset(title:String,unit:String):String {
         val t=normalize(title)
         if(unit=="تومان") return when(t) {
-            "دلار", "دلار امریکا", "دلار آزاد"->Assets.USD
+            "دلار", "دلار امریکا", "دلار آمریکا", "دلار ازاد", "دلار آمریکا (آزاد)"->Assets.USD
             "یورو"->Assets.EUR
             "تتر"->Assets.USDT
-            "سکه امامی", "سکه نقدی"->Assets.COIN_CASH
+            "سکه امامی", "سکه نقدی", "سکه طرح امامی"->Assets.COIN_CASH
             else->Assets.custom(title,unit)
         }
-        if(unit=="تومان / مثقال" && t in listOf("ابشده","ابشده نقدی")) return Assets.ABSHODEH
-        if(unit=="تومان / گرم" && t in listOf("طلای 18 عیار", "طلای ۱۸ عیار", "طلای 18 عیار / 750", "طلای ۱۸ عیار / ۷۵۰")) return Assets.GOLD18
+        if(unit=="تومان / مثقال" && t in listOf("ابشده","ابشده نقدی","مثقال طلای ابشده")) return Assets.ABSHODEH
+        if(unit=="تومان / گرم" && t in listOf("طلا 18", "طلای 18", "طلا 18 عیار", "طلای 18 عیار", "طلای ۱۸ عیار", "طلای 18 عیار / 750", "طلای ۱۸ عیار / ۷۵۰")) return Assets.GOLD18
         if(unit=="دلار / اونس" && t in listOf("اونس طلا","انس طلا","اونس")) return Assets.OUNCE
         return Assets.custom(title,unit)
     }
@@ -48,7 +48,7 @@ object SourceDiscovery {
         val doc=Jsoup.parse(html,url)
         val result=mutableListOf<Candidate>()
         fun add(title:String,price:Element,scope:Element,attribute:String="") {
-            if(!matches(title,query)) return
+            if(query.isNotBlank()&&!matches(title,query)) return
             val raw=if(attribute.isEmpty()) price.text() else price.attr(attribute)
             val numbers=Regex("[0-9۰-۹٠-٩][0-9۰-۹٠-٩,٬٫.]*").findAll(raw).toList()
             if(numbers.size!=1 || PriceExtraction.normalize(numbers[0].value).toBigDecimalOrNull()?.signum()!=1) return
@@ -59,7 +59,7 @@ object SourceDiscovery {
                 val slug=scope.attr("data-market-row")
                 unit=when { slug in setOf("ons","silver","platinum","palladium")->"دلار / اونس";slug in setOf("price_dollar_rl","price_eur","geram18","mesghal","abshodeh","sekee","sekeb","crypto-tether-irr","gold_futures","gold_melted_transfer","silver_999","silver_925","geram24")->"ریال";else->"" }
             }
-            val measure=when { title.contains("مثقال")||title.contains("آبشده")->"مثقال";title.contains("گرم")||title.contains("عیار")->"گرم";title.contains("اونس")||title.contains("انس")->"اونس";else->"" }
+            val measure=when { title.contains("مثقال")||title.contains("آبشده")->"مثقال";scope.attr("data-market-row") in setOf("geram18","geram24","silver_999","silver_925")||title.contains("گرم")||title.contains("عیار")->"گرم";title.contains("اونس")||title.contains("انس")->"اونس";else->"" }
             if(unit.isNotEmpty()&&!unit.contains('/')&&measure.isNotEmpty()) unit+=" / $measure"
             if(title.length in 2..100) result.add(Candidate(title,url,price.cssSelector(),attribute,numbers[0].value,unit))
         }

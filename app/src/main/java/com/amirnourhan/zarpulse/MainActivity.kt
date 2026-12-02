@@ -12,6 +12,7 @@ import com.amirnourhan.zarpulse.ui.ZarPulseApp
 import com.amirnourhan.zarpulse.ui.theme.ZarPulseTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() { super.onResume();RefreshController.apply(this,userInitiated=true) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RefreshController.apply(this)

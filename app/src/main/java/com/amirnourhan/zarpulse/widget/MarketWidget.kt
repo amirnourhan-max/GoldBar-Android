@@ -74,13 +74,14 @@ object WidgetRenderer {
    }
   }
   if(quotes.size>count) text("${quotes.size-count}+ مورد · برای نمایش کامل ویجت را بزرگ‌تر کنید",right,h-pad,9f,muted,maxWidth=260f)
+  if(quotes.size<=count) text(RefreshStatus.label(context),right,h-pad,8f,muted,maxWidth=290f)
   return b
  }
 }
 object MarketWidget {
  fun updateAll(context:Context,onlyIfPriceChanged:Boolean=false) {
   val manager=AppWidgetManager.getInstance(context);val ids=manager.getAppWidgetIds(ComponentName(context,MarketWidgetReceiver::class.java))
-  val o=SourceStore(context).widgetOptions();val quotes=WidgetRenderer.quotes(context,o);val signature=quotes.joinToString { "${it.label}:${it.value}:${it.cached}" }
+  val o=SourceStore(context).widgetOptions();val quotes=WidgetRenderer.quotes(context,o);val signature=quotes.joinToString { "${it.label}:${it.value}:${it.cached}" }+RefreshStatus.label(context)+SourceStore(context).refreshError
   val prefs=context.getSharedPreferences("widget_render",0)
   ids.forEach { id->
    if(onlyIfPriceChanged&&prefs.getString("price_$id",null)==signature) return@forEach

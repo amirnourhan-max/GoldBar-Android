@@ -38,6 +38,8 @@ import kotlinx.coroutines.*
    PremiumOutlinedField(value,{value=it},"Value · مقدار",Modifier.fillMaxWidth());Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { FilterChip(unit=="SEC",{unit="SEC"},label={Text("Seconds · ثانیه")});FilterChip(unit=="MIN",{unit="MIN"},label={Text("Minutes · دقیقه")}) }
    Text("از ۵ ثانیه تا ۲۴ ساعت. زیر ۱۵ دقیقه: حالت زنده با اعلان. Android ممکن است پس از اتمام سقف زمانی آن را متوقف کند.",color=Muted,fontSize=11.sp,lineHeight=15.sp)
   } else Text("فقط دکمه بروزرسانی شبکه را فعال می‌کند؛ بازشدن برنامه و افزودن ویجت قیمت جدید نمی‌گیرند.",color=Muted,fontSize=11.sp,lineHeight=15.sp)
+  Text(RefreshStatus.label(LocalContext.current),color=Gold,fontSize=12.sp)
+  Text("پس از محدودیت Android یا راه‌اندازی دستگاه، حالت پشتیبان حدود ۱۵ دقیقه ادامه می‌دهد؛ بازکردن برنامه حالت زنده را از سر می‌گیرد.",color=Muted,fontSize=10.sp)
   if(s.refreshError.isNotBlank()) Text(s.refreshError,color=Gold,fontSize=11.sp,lineHeight=15.sp)
   val n=PriceExtraction.normalize(value).toLongOrNull();val seconds=n?.takeIf { it in 1..86400 }?.let { it*if(unit=="MIN") 60 else 1 }
   GoldButton(if(s.livePaused&&mode!="MANUAL") "فعال‌سازی دوباره حالت زنده" else "ذخیره بروزرسانی",{s.refreshMode=mode;if(seconds!=null) s.refreshSeconds=seconds;onChanged()},enabled=mode=="MANUAL"||seconds!=null&&seconds in 5..86400)

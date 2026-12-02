@@ -51,7 +51,7 @@ import kotlinx.coroutines.*
   health?.let { HealthDetails(it,draft.asset) }
   OutlinedButton({testing=true;scope.launch { try { health=SourceTester(context).test(current()) } finally { testing=false } }},enabled=!testing,modifier=Modifier.fillMaxWidth()) { Text(if(testing) "در حال تست…" else "Test Source") }
   if(error.isNotBlank()) Text(error,color=Red,fontSize=11.sp,lineHeight=15.sp)
-  if(!automatic||advanced) GoldButton("ذخیره منبع",{val s=current();if(s.name.isBlank()||!s.url.startsWith("https://")||s.weight<=0||!s.weight.isFinite()||s.multiplier<=0||!s.multiplier.isFinite()||s.priority<1||(s.regex.isBlank()&&s.jsonPath.isBlank()&&s.cssSelector.isBlank())) error="نام، HTTPS، روش استخراج و ضرایب مثبت لازم است." else onSave(s)})
+  if(!automatic||advanced) GoldButton("ذخیره منبع",{val s=current();if(s.name.isBlank()||!s.url.startsWith("https://")||s.weight<=0||!s.weight.isFinite()||s.multiplier<=0||!s.multiplier.isFinite()||s.priority<1||(s.regex.isBlank()&&s.jsonPath.isBlank()&&s.cssSelector.isBlank())) error="نام، HTTPS، روش استخراج و ضرایب مثبت لازم است." else onSave(s.copy(needsReview=false))})
   TextButton(onDismiss,Modifier.fillMaxWidth()) { Text("انصراف") }
  } } }
 }

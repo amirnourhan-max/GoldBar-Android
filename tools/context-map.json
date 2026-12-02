@@ -37,7 +37,11 @@
       "app/src/main/java/com/amirnourhan/zarpulse/data/SourceStore.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/SourceTester.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/ui/DiscoveryPanel.kt",
-      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceDiscovery.kt"
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SourceDiscovery.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SiteSource.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/SiteDiscovery.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MesghalFeed.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/ui/SiteEditor.kt"
     ],
     "checks": [
       "./gradlew testDebugUnitTest assembleDebug",
@@ -107,7 +111,8 @@
       "app/src/main/java/com/amirnourhan/zarpulse/data/BootReceiver.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/MainActivity.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/ui/GeneralSettings.kt",
-      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/RefreshStatus.kt"
     ],
     "checks": [
       "./gradlew testDebugUnitTest assembleDebug",

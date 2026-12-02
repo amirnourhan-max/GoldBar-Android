@@ -25,7 +25,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ZarPulse-2.1.0-debug
+          name: ZarPulse-2.2.0-debug
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/
@@ -63,14 +63,14 @@ jobs:
             adb shell wm size 720x1280
             adb shell wm density 280
             ./gradlew --no-daemon connectedDebugAndroidTest
-            mkdir -p qa/screenshots
-            adb pull /data/local/tmp/zar-qa qa/screenshots
+            mkdir -p qa/device-captures
+            adb pull /data/local/tmp/zar-qa qa/device-captures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: device-qa-api-${{ matrix.api }}
           path: |
-            qa/screenshots
+            qa/device-captures
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
           retention-days: 7
