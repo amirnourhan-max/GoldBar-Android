@@ -11,7 +11,10 @@ object RefreshController {
   if(engine!=RefreshPolicy.Engine.FOREGROUND) context.stopService(Intent(context,LiveRefreshService::class.java))
   if(s.livePaused&&s.refreshMode!="MANUAL"&&s.hasAnyActiveSource()) MarketWorker.schedule(context,recovery=true)
   when(engine) {
-   RefreshPolicy.Engine.FOREGROUND->if(userInitiated) try { ContextCompat.startForegroundService(context,Intent(context,LiveRefreshService::class.java)) } catch(e:RuntimeException) { s.livePaused=true;s.refreshError="Android اجازه شروع حالت زنده را نداد؛ دوباره از داخل برنامه فعال کنید." }
+   RefreshPolicy.Engine.FOREGROUND->if(userInitiated) {
+    MarketWorker.schedule(context,recovery=true)
+    try { ContextCompat.startForegroundService(context,Intent(context,LiveRefreshService::class.java)) } catch(e:RuntimeException) { s.livePaused=true;s.refreshError="Android اجازه شروع حالت زنده را نداد؛ بروزرسانی پشتیبان فعال است." }
+   }
    RefreshPolicy.Engine.WORK->MarketWorker.schedule(context)
    else->Unit
   }

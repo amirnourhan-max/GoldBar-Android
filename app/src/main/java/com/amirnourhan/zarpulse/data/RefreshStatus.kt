@@ -10,7 +10,7 @@ object RefreshStatus {
    s.livePaused->"پشتیبان ۱۵ دقیقه · برای حالت زنده برنامه را باز کنید"
    s.refreshSeconds>=900->"خودکار · حدود ${s.refreshSeconds/60} دقیقه"
    LiveRefreshService.running->"زنده · هر ${s.refreshSeconds} ثانیه"
-   else->"حالت زنده متوقف · برنامه را باز کنید"
+   else->"پشتیبان ۱۵ دقیقه · برای حالت زنده برنامه را باز کنید"
   }
  }
 }

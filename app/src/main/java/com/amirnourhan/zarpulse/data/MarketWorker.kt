@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 class MarketWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
     override suspend fun doWork():Result {
         val s=SourceStore(applicationContext)
-        val recovery=inputData.getBoolean("recovery",false)&&s.livePaused&&s.refreshMode!="MANUAL"&&s.hasAnyActiveSource()
+        val recovery=inputData.getBoolean("recovery",false)&&(s.livePaused||!LiveRefreshService.running)&&s.refreshMode!="MANUAL"&&s.hasAnyActiveSource()
         if(!recovery&&!inputData.getBoolean("user_initiated",false)&&RefreshPolicy.engine(s.refreshMode,s.refreshSeconds,s.hasAnyActiveSource(),s.livePaused)!=RefreshPolicy.Engine.WORK) return Result.success()
         return try { MarketRepository(applicationContext).refresh();Result.success() } catch(e:kotlinx.coroutines.CancellationException) { throw e } catch(e:Exception) { Result.retry() }
     }
@@ -27,7 +27,7 @@ class MarketWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
         fun schedule(context: Context,recovery:Boolean=false) {
             val seconds = if(recovery) 900L else SourceStore(context).refreshSeconds.coerceAtLeast(900L)
-            val request = PeriodicWorkRequestBuilder<MarketWorker>(seconds, TimeUnit.SECONDS).setConstraints(networkConstraint()).setInputData(androidx.work.workDataOf("recovery" to recovery)).build()
+            val request = PeriodicWorkRequestBuilder<MarketWorker>(seconds, TimeUnit.SECONDS).setConstraints(networkConstraint()).setInputData(androidx.work.workDataOf("recovery" to recovery)).apply { if(recovery) setInitialDelay(15,TimeUnit.MINUTES) }.build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
