@@ -23,8 +23,8 @@ class MarketRepository(private val context:Context) {
     PriceExtraction.extract(page.body,cfg) to page.status
    };if(h.ok&&h.lastValue!=null) (if(cfg.includeInAverage) samples else direct).getValue(cfg.asset).add(SourceSample(h.lastValue,cfg.name,cfg.weight,cfg.priority,cfg.id)) }
   // Both cards explicitly represent one gram of 750 gold; reuse the same samples.
-  if(samples.getValue(Assets.GRAM).isEmpty()) samples.getValue(Assets.GRAM).addAll(samples.getValue(Assets.GOLD18))
-  if(direct.getValue(Assets.GRAM).isEmpty()) direct.getValue(Assets.GRAM).addAll(direct.getValue(Assets.GOLD18))
+  samples.getValue(Assets.GOLD18).forEach { q->if(samples.getValue(Assets.GRAM).none { it.id==q.id }) samples.getValue(Assets.GRAM).add(q) }
+  direct.getValue(Assets.GOLD18).forEach { q->if(direct.getValue(Assets.GRAM).none { it.id==q.id }) direct.getValue(Assets.GRAM).add(q) }
   if(epoch!=store.epoch) { store.clear();return@withContext store.visible(s) }
   if(revision!=s.configRevision) return@withContext store.visible(s)
   var result=previous;var fresh=false

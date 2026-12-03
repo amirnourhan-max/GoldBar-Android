@@ -38,8 +38,9 @@ class DeviceAcceptanceTest {
    first.price=100000;second.price=120000;val s=SourceStore(context);s.outlierEnabled=false;s.aggregationMethod="MEAN"
    listOf(first,second).forEachIndexed { i,server->val id="site$i";s.saveSite(SiteSource(id,id,server.url,listOf(
     SourceConfig("$id:usd",id,Assets.USD,server.url+"/multi",jsonPath="$.usd"),
-    SourceConfig("$id:eur",id,Assets.EUR,server.url+"/multi",jsonPath="$.eur")))) }
-   val result=MarketRepository(context).refresh();assertEquals(110000L,result.usd.value);assertEquals(111000L,result.eur.value)
+    SourceConfig("$id:eur",id,Assets.EUR,server.url+"/multi",jsonPath="$.eur"),
+    SourceConfig("$id:gold18",id,Assets.GOLD18,server.url+"/multi",jsonPath="$.usd")))) }
+   val result=MarketRepository(context).refresh();assertEquals(110000L,result.usd.value);assertEquals(111000L,result.eur.value);assertEquals(110000L,result.gramTelegram.value);assertEquals(result.gold18.value,result.gramTelegram.value)
    assertEquals(1,first.requests.get());assertEquals(1,second.requests.get());assertEquals(2,result.usd.sourceIds.size)
    s.saveWidgetOptions(WidgetOptions(assets=listOf(Assets.USD,Assets.EUR),rows=2));assertEquals(result.usd.value,WidgetRenderer.quotes(context,s.widgetOptions()).first().value)
    s.deleteSite("site0");s.showCached=false;assertEquals(120000L,MarketStore(context).visible(s).usd.value)
