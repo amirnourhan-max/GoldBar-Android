@@ -72,13 +72,13 @@ class SourceStore(private val context:Context) {
   get()=prefs.getLong("last_refresh_at",0)
   set(v) { prefs.edit().putLong("last_refresh_at",v).apply() }
  val configRevision:Long get()=prefs.getLong("revision",0)
- fun invalidate(ids:Set<String> = emptySet(),recheck:Boolean=false) {
+ fun invalidate(ids:Set<String> = emptySet(),recheck:Boolean=false,assets:Set<String> = emptySet()) {
   prefs.edit().apply { putLong("revision",configRevision+1)
    if(recheck) prefs.all.keys.filter { key->ids.any { key=="health_$it"||key.startsWith("health_$it:") } }.forEach { remove(it) }
   }.commit()
   val store=MarketStore(context);var snapshot=store.load()
   (Assets.all+snapshot.extra.keys).forEach { a->val q=snapshot.quoteFor(a)
-   if(ids.isEmpty()||q.sourceIds.any { it in ids }) snapshot=snapshot.withQuote(a,q.copy(cached=true))
+   if(ids.isEmpty()||q.sourceIds.any { it in ids }||a in assets||a==Assets.GRAM&&Assets.GOLD18 in assets) snapshot=snapshot.withQuote(a,q.copy(cached=true))
   };store.save(snapshot)
   MarketProjection.rebuild(context,this)
  }
@@ -88,7 +88,7 @@ class SourceStore(private val context:Context) {
   val changed=(previous.keys+next.keys).filter { previous[it]!=next[it] }.toSet()
   val recheck=changed.filter { id->previous[id]!=null&&next[id]!=null&&extraction(previous.getValue(id))!=extraction(next.getValue(id)) }.toSet()
   if(recheck.isNotEmpty()) invalidate(recheck,recheck=true)
-  if(changed.isNotEmpty()) invalidate(changed)
+  if(changed.isNotEmpty()) invalidate(changed,assets=(before+after).filter { it.id in changed }.map { it.asset }.toSet())
  }
  fun loadManualSources():List<SourceConfig> {
   val raw=secrets.get("sources").ifBlank { "[]" };val a=JSONArray(raw)

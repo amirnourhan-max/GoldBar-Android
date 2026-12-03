@@ -22,7 +22,7 @@ object MarketProjection {
    // Missing health is not proof of failure; retain unaffected legacy quotes using active provenance.
    if(chosen!=null) result=result.withQuote(asset,Quote(Assets.label(asset),chosen.value,Assets.unit(asset),
     if(chosen.ids==previous.sourceIds&&chosen.value==previous.value) previous.direction else 0,
-    chosen.sourceLabel,chosen.ids.minOf { times.getValue(it) },
+    chosen.sourceLabel,if(chosen.ids==previous.sourceIds&&chosen.value==previous.value&&previous.timestamp>0) minOf(previous.timestamp,chosen.ids.minOf { times.getValue(it) }) else chosen.ids.minOf { times.getValue(it) },
     if(chosen.ids==previous.sourceIds&&chosen.value==previous.value) previous.changePercent else null,false,chosen.ids,Assets.decimals(asset)))
   }
   store.save(result)
