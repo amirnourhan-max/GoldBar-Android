@@ -102,7 +102,8 @@ class DeviceAcceptanceTest {
  }
  @Test fun discoveryEditorAndResponsiveWidgets() {
   compose.onNodeWithContentDescription("تنظیمات").performClick()
-  compose.onNodeWithText("افزودن منبع").performScrollTo().performClick()
+  compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("افزودن منبع"))
+  compose.onNodeWithText("افزودن منبع").performClick()
   compose.onNodeWithText("شناسایی خودکار قیمت‌ها").assertExists();screenshot("12-auto-source-editor")
   val dir=File(context.getExternalFilesDir(null),"qa").apply { mkdirs() }
   val quotes=listOf(Quote("آبشده",82600000,unit="تومان / مثقال",source="QA fixture",timestamp=System.currentTimeMillis(),changePercent=.81,direction=1),Quote("طلای ۱۸",null),Quote("دلار",105600,source="QA fixture",timestamp=System.currentTimeMillis(),cached=true))
