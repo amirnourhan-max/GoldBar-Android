@@ -28,6 +28,11 @@ import kotlinx.coroutines.*
   item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { listOf("SOURCES" to "منابع","GENERAL" to "عمومی","WIDGET" to "ویجت").forEach { (v,l)->FilterChip(tab==v,{tab=v},label={Text(l)},modifier=Modifier.weight(1f)) } } }
   when(tab) {
    "SOURCES"->{
+    item { PremiumCard {
+     Text(RefreshStatus.label(context),color=Gold,fontSize=12.sp)
+     if(s.refreshMode=="MANUAL") TextButton({s.refreshMode="INTERVAL";s.refreshSeconds=20;changed()}) { Text("فعال‌سازی بروزرسانی خودکار هر ۲۰ ثانیه") }
+     else Text("بروزرسانی بازار و ویجت از یک تنظیم مشترک استفاده می‌کند.",color=Muted,fontSize=11.sp)
+    } }
     item { GoldCard { SectionTitle("منابع داخلی",Icons.Rounded.Layers)
      listOf("JUST" to "JUST / Telegram","TALA" to "Tala.ir API").forEach { (id,label)->
       Row(verticalAlignment=Alignment.CenterVertically) {

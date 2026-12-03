@@ -42,9 +42,41 @@ class DeviceAcceptanceTest {
    val result=MarketRepository(context).refresh();assertEquals(110000L,result.usd.value);assertEquals(111000L,result.eur.value)
    assertEquals(1,first.requests.get());assertEquals(1,second.requests.get());assertEquals(2,result.usd.sourceIds.size)
    s.saveWidgetOptions(WidgetOptions(assets=listOf(Assets.USD,Assets.EUR),rows=2));assertEquals(result.usd.value,WidgetRenderer.quotes(context,s.widgetOptions()).first().value)
-   s.deleteSite("site0");s.showCached=false;assertNull(MarketStore(context).visible(s).usd.value)
+   s.deleteSite("site0");s.showCached=false;assertEquals(120000L,MarketStore(context).visible(s).usd.value)
    MarketRepository(context).refresh();assertEquals(120000L,MarketStore(context).visible(s).usd.value)
   } }
+ }
+ @Test fun directWebsiteSurvivesControlsAndUnrelatedSourceChanges() = runBlocking {
+  FixtureServer().use { server->
+   val s=SourceStore(context);val binding=SourceConfig("site:usd","Site",Assets.USD,server.url+"/multi",jsonPath="$.usd")
+   val site=SiteSource("site","Site",server.url,listOf(binding),includeInAverage=false)
+   s.saveSite(site);val quote=MarketRepository(context).refresh().usd
+   assertEquals(server.price,quote.value);assertFalse(quote.cached)
+   val checked=s.health(binding.id).checkedAt;val count=server.requests.get()
+   s.saveSite(site.copy(weight=2.0,priority=3))
+   s.talaEnabled=true;s.talaEnabled=false
+   s.saveSite(site.copy(includeInAverage=true));s.saveSite(site.copy(includeInAverage=false))
+   assertTrue(s.health(binding.id).ok);assertEquals(checked,s.health(binding.id).checkedAt)
+   val visible=MarketStore(context).visible(s).usd
+   assertEquals(quote.value,visible.value);assertEquals(quote.timestamp,visible.timestamp);assertFalse(visible.cached)
+   assertEquals(count,server.requests.get()) // Manual controls cannot create a network request.
+   s.saveWidgetOptions(WidgetOptions(assets=listOf(Assets.USD),rows=1));assertEquals(visible.value,WidgetRenderer.quotes(context,s.widgetOptions()).single().value)
+   screenshot("13-direct-website-market")
+   s.saveSite(site.copy(bindings=listOf(binding.copy(jsonPath="$.eur"))))
+   assertFalse(s.health(binding.id).ok);assertNull(MarketStore(context).visible(s).usd.value)
+   assertEquals(server.price+1000,MarketRepository(context).refresh().usd.value)
+   s.deleteSite(site.id);assertNull(MarketStore(context).visible(s).usd.value)
+  }
+ }
+ @Test fun editingOneBindingPreservesAnotherSourcesHealthAndQuote() = runBlocking {
+  FixtureServer().use { server->
+   val s=SourceStore(context);val usd=SourceConfig("usd-test","USD",Assets.USD,server.url+"/multi",jsonPath="$.usd")
+   val eur=SourceConfig("eur-test","EUR",Assets.EUR,server.url+"/multi",jsonPath="$.eur")
+   s.saveSources(listOf(usd,eur));MarketRepository(context).refresh();val previous=s.health(eur.id)
+   s.upsert(usd.copy(jsonPath="$.missing"))
+   assertEquals(previous,s.health(eur.id));assertEquals(server.price+1000,MarketStore(context).visible(s).eur.value)
+   assertNull(MarketStore(context).visible(s).usd.value)
+  }
  }
  @Test fun unsafeLegacyCacheIsQuarantinedEvenWithOptIn() {
   val old=SourceConfig("unsafe","مثقال",Assets.GOLD18,"https://example.org",regex="([0-9]+)")

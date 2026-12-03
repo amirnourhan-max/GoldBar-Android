@@ -28,16 +28,16 @@ class SourceStore(private val context:Context) {
  }
  var justEnabled:Boolean
   get()=prefs.getBoolean("just_enabled",false)
-  set(v) { prefs.edit().putBoolean("just_enabled",v).commit(); invalidate() }
+  set(v) { prefs.edit().putBoolean("just_enabled",v).commit(); invalidate(setOf("JUST"),recheck=false) }
  var justUrl:String
   get()=prefs.getString("just_url","https://t.me/s/abshdh").orEmpty()
-  set(v) { prefs.edit().putString("just_url",v).commit(); invalidate() }
+  set(v) { prefs.edit().putString("just_url",v).commit(); invalidate(setOf("JUST"),recheck=true) }
  var talaEnabled:Boolean
   get()=prefs.getBoolean("tala_enabled",false)
-  set(v) { prefs.edit().putBoolean("tala_enabled",v).commit(); invalidate() }
+  set(v) { prefs.edit().putBoolean("tala_enabled",v).commit(); invalidate(setOf("TALA"),recheck=false) }
  var talaUrl:String
   get()=prefs.getString("tala_url","https://api.tala.ir/v1/rates/gold18,usd,eur").orEmpty()
-  set(v) { prefs.edit().putString("tala_url",v).commit(); invalidate() }
+  set(v) { prefs.edit().putString("tala_url",v).commit(); invalidate(setOf("TALA"),recheck=true) }
  var aggregationMethod:String
   get()=prefs.getString("aggregation_method","SMART").orEmpty()
   set(v) { prefs.edit().putString("aggregation_method",v).commit(); invalidate() }
@@ -72,25 +72,33 @@ class SourceStore(private val context:Context) {
   get()=prefs.getLong("last_refresh_at",0)
   set(v) { prefs.edit().putLong("last_refresh_at",v).apply() }
  val configRevision:Long get()=prefs.getLong("revision",0)
- fun invalidate() {
+ fun invalidate(ids:Set<String> = emptySet(),recheck:Boolean=false) {
   prefs.edit().apply { putLong("revision",configRevision+1)
-   prefs.all.keys.filter { it.startsWith("health_") }.forEach { key->
-    val o=runCatching { JSONObject(prefs.getString(key,"{}").orEmpty()) }.getOrNull()
-    if(o!=null) { o.put("ok",false);o.put("error","تنظیمات تغییر کرده؛ دوباره تست کنید");putString(key,o.toString()) }
-   }
+   if(recheck) prefs.all.keys.filter { key->ids.any { key=="health_$it"||key.startsWith("health_$it:") } }.forEach { remove(it) }
   }.commit()
   val store=MarketStore(context);var snapshot=store.load()
-  (Assets.all+snapshot.extra.keys).forEach { snapshot=snapshot.withQuote(it,snapshot.quoteFor(it).copy(cached=true)) };store.save(snapshot)
+  (Assets.all+snapshot.extra.keys).forEach { a->val q=snapshot.quoteFor(a)
+   if(ids.isEmpty()||q.sourceIds.any { it in ids }) snapshot=snapshot.withQuote(a,q.copy(cached=true))
+  };store.save(snapshot)
+  MarketProjection.rebuild(context,this)
+ }
+ private fun updateBindings(before:List<SourceConfig>,after:List<SourceConfig>) {
+  val previous=before.associateBy { it.id };val next=after.associateBy { it.id }
+  fun extraction(c:SourceConfig)=c.copy(name="",enabled=true,includeInAverage=true,weight=1.0,priority=10)
+  val changed=(previous.keys+next.keys).filter { previous[it]!=next[it] }.toSet()
+  val recheck=changed.filter { id->previous[id]!=null&&next[id]!=null&&extraction(previous.getValue(id))!=extraction(next.getValue(id)) }.toSet()
+  if(recheck.isNotEmpty()) invalidate(recheck,recheck=true)
+  if(changed.isNotEmpty()) invalidate(changed)
  }
  fun loadManualSources():List<SourceConfig> {
   val raw=secrets.get("sources").ifBlank { "[]" };val a=JSONArray(raw)
   return (0 until a.length()).map { SourceConfig.from(a.getJSONObject(it)) }
  }
  fun loadSites():List<SiteSource> { val a=JSONArray(secrets.get("sites").ifBlank { "[]" });return (0 until a.length()).map { SiteSource.from(a.getJSONObject(it)) } }
- fun saveSite(site:SiteSource) { val old=loadSites();val all=if(old.any { it.id==site.id }) old.map { if(it.id==site.id) site else it } else old+site;secrets.put("sites",JSONArray().apply { all.forEach { put(it.json()) } }.toString());invalidate() }
- fun deleteSite(id:String) { secrets.put("sites",JSONArray().apply { loadSites().filterNot { it.id==id }.forEach { put(it.json()) } }.toString());invalidate() }
+ fun saveSite(site:SiteSource) { val before=loadSources();val old=loadSites();val all=if(old.any { it.id==site.id }) old.map { if(it.id==site.id) site else it } else old+site;secrets.put("sites",JSONArray().apply { all.forEach { put(it.json()) } }.toString());updateBindings(before,loadSources()) }
+ fun deleteSite(id:String) { val before=loadSources();secrets.put("sites",JSONArray().apply { loadSites().filterNot { it.id==id }.forEach { put(it.json()) } }.toString());updateBindings(before,loadSources()) }
  fun loadSources():List<SourceConfig> = loadManualSources()+loadSites().flatMap { it.sources() }
- fun saveSources(list:List<SourceConfig>) { secrets.put("sources",JSONArray().apply { list.forEach { put(it.json()) } }.toString());invalidate() }
+ fun saveSources(list:List<SourceConfig>) { val before=loadSources();secrets.put("sources",JSONArray().apply { list.forEach { put(it.json()) } }.toString());updateBindings(before,loadSources()) }
  fun upsert(s:SourceConfig) { val list=loadManualSources();saveSources(if(list.any { it.id==s.id }) list.map { if(it.id==s.id) s else it } else list+s) }
  fun delete(id:String) { saveSources(loadManualSources().filterNot { it.id==id });prefs.edit().remove("health_$id").commit() }
  fun hasAnyActiveSource()=justEnabled || talaEnabled || loadSources().any { it.enabled&&!it.needsReview }

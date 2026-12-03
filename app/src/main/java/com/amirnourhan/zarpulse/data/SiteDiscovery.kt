@@ -26,10 +26,12 @@ object SiteDiscovery {
     val accepted=when(asset) { Assets.USD->"price_dollar_rl";Assets.EUR->"price_eur";Assets.GOLD18->"geram18";Assets.USDT->"crypto-tether-irr";Assets.OUNCE->"ons";Assets.ABSHODEH->"gold_futures";Assets.COIN_CASH->"sekee";else->"" }
     if(accepted.isNotEmpty()&&slug!=accepted) return@mapNotNull null
    }
-   candidate.config("",asset)
+   candidate.config("",asset).let { cfg->
+    if(URI(url).host?.removePrefix("www.")=="tgju.org") cfg.copy(bindingKey=doc.select(candidate.selector).first()?.closest("tr")?.attr("data-market-row").orEmpty()) else cfg
+   }
   }
   return configs.mapNotNull { cfg->runCatching { Match(cfg,PriceExtraction.extract(html,cfg)) }.getOrNull() }
-   .distinctBy { listOf(it.config.asset,it.config.bindingKey,it.config.cssSelector,it.value.toString()) }.take(120)
+   .distinctBy { listOf(it.config.asset,it.config.discoveredUnit,it.config.bindingKey.ifBlank { it.config.cssSelector },it.value.toString()) }.take(120)
  }
  fun scan(rawUrl:String):Scan {
   val url=SourceDiscovery.url(rawUrl);val html=SourceHttp.get(url).body

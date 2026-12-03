@@ -93,7 +93,10 @@
       "app/src/main/java/com/amirnourhan/zarpulse/data/PriceAggregator.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/data/MarketRepository.kt",
       "app/src/main/java/com/amirnourhan/zarpulse/ui/GeneralSettings.kt",
-      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt"
+      "app/src/test/java/com/amirnourhan/zarpulse/data/EngineRegressionTest.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketSelection.kt",
+      "app/src/main/java/com/amirnourhan/zarpulse/data/MarketProjection.kt",
+      "app/src/test/java/com/amirnourhan/zarpulse/data/MarketSelectionTest.kt"
     ],
     "checks": [
       "./gradlew testDebugUnitTest assembleDebug"

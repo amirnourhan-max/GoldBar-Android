@@ -21,6 +21,8 @@ object PriceExtraction {
      val scope=node.closest("tr,article,li,[itemscope],.product,.card") ?: doc.body()
      val title=scope.selectFirst("th,[itemprop=name],h1,h2,h3,h4")?.text() ?: if(scope.tagName()=="tr") scope.selectFirst("td")?.text().orEmpty() else doc.selectFirst("h1")?.text().orEmpty()
      require(SourceDiscovery.normalize(title)==SourceDiscovery.normalize(s.expectedLabel)) { "عنوان قیمت تغییر کرده؛ دوباره جستجو کنید" }
+     val text=scope.text();val currency=when { text.contains("تومان")->"تومان";text.contains("ریال")->"ریال";else->"" }
+     require(currency.isBlank()||s.discoveredUnit.isBlank()||s.discoveredUnit.startsWith(currency)) { "واحد قیمت تغییر کرده؛ دوباره جستجو کنید" }
     }
     if(s.valueAttribute.isNotEmpty()) node.attr(s.valueAttribute) else node.text()
    }

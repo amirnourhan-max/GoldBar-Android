@@ -56,4 +56,20 @@ class SiteDiscoveryTest {
  @Test fun quarantineBlocksEvenAdvancedExtraction() {
   assertTrue(runCatching { PriceExtraction.extract("{\"price\":123}",SourceConfig("x","x",Assets.USD,"https://example.org",jsonPath="$.price",needsReview=true)) }.isFailure)
  }
+ @Test fun equivalentTgjuGoldAliasesAreOneAutomaticBinding() {
+  val html="""<table><tr data-market-row='geram18' data-price='268376000'><th>طلا ۱۸</th></tr>
+   <tr data-market-row='geram18' data-price='268376000'><th>طلای 18 عیار</th></tr></table>"""
+  val scan=SiteDiscovery.Scan(SiteDiscovery.parse(html,"https://www.tgju.org/"))
+  val match=scan.automatic.getValue(Assets.GOLD18)
+  assertEquals(1,scan.matches.size);assertEquals(26837600L,match.value)
+  assertEquals(match.value,PriceExtraction.extract(html,match.config))
+  val conflict=SiteDiscovery.Scan(SiteDiscovery.parse(html.replace("<th>طلای 18 عیار", "<th>طلای 18 عیار").replace("data-price='268376000'><th>طلای", "data-price='270000000'><th>طلای"),"https://www.tgju.org/"))
+  assertFalse(conflict.automatic.containsKey(Assets.GOLD18))
+ }
+ @Test fun savedBindingRejectsCurrencyChange() {
+  val html="<table><tr data-price='1000'><th>دلار</th><td>ریال</td></tr></table>"
+  val cfg=SiteDiscovery.parse(html,"https://example.org").single().config
+  assertTrue(runCatching { PriceExtraction.extract(html.replace("ریال","تومان"),cfg) }.isFailure)
+ }
+
 }
